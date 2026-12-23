@@ -1,0 +1,78 @@
+# NOTICE — atribuições e fronteiras de licença
+
+Código próprio, curadorias e documentação deste repositório: MIT
+(ver `LICENSE`), © 2026 Samuel Marques Pinheiro da Silva.
+Os itens abaixo não são relicenciados pela MIT; cada um segue a sua fonte.
+
+## Calculadora de Tributos da RFB (MIT)
+
+As bases `data/bases/ncm-lc214.v2026.12.22.json` e
+`data/bases/cclasstrib-it-2025.002-v1.71.json` derivam das tabelas
+ANEXO / NCM_APLICAVEL / EXCECAO_NCM_APLICAVEL / CLASSIFICACAO_TRIBUTARIA da
+Calculadora de Tributos da Receita Federal do Brasil (regime regular),
+versão 1.7.3 (CHANGELOG 26/11/2026), commit
+`0d4b073da96db8d015e50736d1552bbc7623224e`, após as migrações Flyway
+(sha256 das migrações registrado no manifesto). A Calculadora é
+distribuída sob licença MIT (Portaria Cotec nº 342/2026), sem efeito
+vinculante ou normativo. Aviso MIT da porção utilizada:
+
+> MIT License
+>
+> Copyright (c) Receita Federal do Brasil
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+Conferência cruzada da tabela cClassTrib (Informe Técnico 2025.002 v1.71,
+30/10/2026) com a consulta oficial do Portal DF-e SVRS (SEFAZ-RS); nomes
+longos `nome_it` de 32 códigos vêm desse snapshot oficial. NCM vigente:
+Siscomex Classif (download JSON oficial), Resolução Gecex nº 948/2026.
+Hashes, contagens, quarentena e divergências: `data/bases/manifesto-bases.json`.
+
+## Anexo VIII — correlação LC 116 x NBS (CC BY-ND 3.0) — NÃO distribuído
+
+A Tabela de Correlação do Anexo VIII da documentação técnica RTC do
+Portal da NFS-e (v1.02.00, 26/10/2026) é material CC BY-ND 3.0:
+cópia fiel com atribuição é permitida; distribuir material modificado,
+não. O JSON derivado (expansão em pares item × NBS com joins) **não
+acompanha este repositório**, justamente para não redistribuir derivado
+em tensão com a cláusula ND. A biblioteca torna essa parte opcional e
+injetável: quem obtiver a base da fonte oficial pode passá-la em
+`loadCatalogs({ correlacaoServicos })` (formato documentado em
+`src/catalogs.mjs`). Sem a injeção, nenhum enquadramento de serviço é
+presumido. Atribuição do material oficial, quando usado: Portal da
+NFS-e / documentação técnica RTC, Anexo VIII, CC BY-ND 3.0, material
+preliminar/orientativo e não vinculante.
+
+Pela mesma razão não acompanham este repositório os catálogos derivados
+dessa correlação (LC 116 completo com cClassTrib por grupo, lista de
+reclassificação de serviços e capítulos NCM de navegação).
+
+## Lei e atos oficiais
+
+Textos e parâmetros da LC 214/2025 (compilada com a LC 227/2026),
+LC 123/2006, LC 116/2003, EC 132/2023, Resolução do Senado nº 61/2026 e
+demais atos citados na memória de cálculo são atos oficiais; a
+biblioteca os referencia, não os relicencia. Alíquotas de transição de
+2028 em diante são estimativas de referência declaradas como tal nos
+dados (`data/tabelas_rtc.json`), sem resolução fixadora até 22/12/2026.
+
+## Marca
+
+A licença MIT cobre o código e os dados próprios. Não licencia marca,
+nome comercial nem ilustrações de produtos que usem esta biblioteca.
