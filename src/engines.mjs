@@ -92,7 +92,6 @@ export function avaliarNanoempreendedor({ ano = 2027, receitaAnualPf = null, tra
 
 // =========================================================================
 // Tabelas oficiais do Simples Nacional (LC 123/2006, redação LC 155/2016)
-// Portadas integralmente de CurrentTaxEngine.kt
 // =========================================================================
 export const SIMPLES_TABLES = {
   ANEXO_I: [
@@ -245,6 +244,13 @@ export function resolveRegionalRates(input = {}, catalogs = null) {
   const ufDestino = String(input.ufDestino || ufOrigem).toUpperCase();
   const stateOrig = states.find((s) => s.uf === ufOrigem) || null;
   const stateDest = states.find((s) => s.uf === ufDestino) || stateOrig;
+  // UF informada fora do catálogo nunca vira alíquota presumida de outra UF.
+  if (states.length && ufOrigem && !stateOrig) {
+    throw new Error(`UF de origem "${ufOrigem}" fora do catálogo de ICMS (27 UFs). Confira a sigla; nenhuma alíquota de outra UF foi usada.`);
+  }
+  if (states.length && input.ufDestino && ufDestino !== ufOrigem && !states.some((s) => s.uf === ufDestino)) {
+    throw new Error(`UF de destino "${ufDestino}" fora do catálogo de ICMS (27 UFs). Confira a sigla; nenhum DIFAL foi presumido.`);
+  }
   // D12: municipio informado fora do catalogo NUNCA recebe lei/alíquota de outra
   // cidade. Sem alíquota declarada pelo usuario, issPercent fica null e quem
   // calcula servico deve pedir o dado (erro claro), nunca presumir.
@@ -253,7 +259,9 @@ export function resolveRegionalRates(input = {}, catalogs = null) {
     municipalities.find(
       (m) =>
         (input.municipioIbge && m.codigoIbge === input.municipioIbge) ||
-        (municipioInformado && m.uf === ufOrigem && m.nome.toLowerCase() === municipioInformado.toLowerCase())
+        (municipioInformado && m.uf === ufOrigem &&
+          m.nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase() ===
+            municipioInformado.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim())
     ) || null;
   const municipioNaoCadastrado = Boolean(municipioInformado && !mun);
 
@@ -300,6 +308,9 @@ export function resolveRegionalRates(input = {}, catalogs = null) {
       : `ICMS interno ${stateOrig.uf}: ${stateOrig.aliquotaInternaPercent}% (${stateOrig.baseLegal}).`;
   }
   if (beneficioRecusado) icmsNote = beneficioRecusado;
+  if (!icmsNote && !stateOrig && input.aliquotaIcmsPercent == null) {
+    icmsNote = 'UF de origem não informada (ou catálogos não carregados): ICMS calculado a 17% como premissa declarada, não como alíquota da sua UF. Informe ufOrigem com os catálogos, ou aliquotaIcmsPercent, para o valor real.';
+  }
 
   let issPercent = null;
   let issNote = null;
@@ -318,7 +329,7 @@ export function resolveRegionalRates(input = {}, catalogs = null) {
     issNote = `Município ${municipioInformado}/${ufOrigem} fora do catálogo de ISS: informe a alíquota do ISS da lei municipal para calcular. Nenhuma alíquota de outra cidade foi usada.`;
   } else if (!municipioInformado) {
     // Sem município nem alíquota: teto legal declarado (compatibilidade de API);
-    // a tela sempre envia município/alíquota. Nunca é lei de outra cidade.
+    // Nunca é lei de outra cidade.
     issPercent = 5;
     issNote = 'Município e alíquota de ISS não informados: usado o teto legal de 5% como premissa declarada. Informe o município ou a alíquota para o valor real.';
   }
@@ -385,8 +396,13 @@ export function avaliarEntidade(input = {}) {
     isentaSemImunidade: tipo === 'ISENTA_OUTRA' || (!imuneArt9 && tipo != null && tipo !== 'CEBAS_LEGADO') };
 }
 
+const REGIMES_CONHECIDOS = ['SIMPLES_NACIONAL', 'MEI', 'LUCRO_PRESUMIDO', 'LUCRO_REAL', 'PESSOA_FISICA', 'IMUNE_ISENTA'];
+
 export function calculateCurrentTax(input = {}, catalogs = null) {
   const regime = input.regime || 'SIMPLES_NACIONAL';
+  if (!REGIMES_CONHECIDOS.includes(regime)) {
+    throw new Error(`Regime "${regime}" desconhecido. Use um de: ${REGIMES_CONHECIDOS.join(', ')}. Nenhum regime foi presumido no lugar.`);
+  }
   const operationType = input.operationType || 'SERVICO';
   const baseMercadoria = operationType === 'SERVICO' ? 0 : maxZero(input.valorMercadoria);
   const baseServico = operationType === 'MERCADORIA' ? 0 : maxZero(input.valorServico);
@@ -891,7 +907,7 @@ function memoriaServico(meta) {
 
 // Metadados do produto (resolvidos no servidor contra a base NCM x LC 214).
 // Redução só entra com enquadramento confirmado; sem NCM exata, premissa
-// declarada de regra geral (server.mjs).
+// declarada de regra geral.
 function observacaoMercadoria(meta) {
   if (!meta) return null;
   const base = `Produto: NCM ${meta.ncm} (${meta.descricaoOficial || 'sem descrição'}); selo ${meta.selo}` +
@@ -920,7 +936,6 @@ function memoriaMercadoria(meta) {
 
 // =========================================================================
 // Motor da Reforma Tributária (LC 214/2025 e EC 132/2023)
-// Portado integralmente de ReformTaxEngine.kt
 // =========================================================================
 export function calculateTransition(input, rtcTables) {
   const ano = clamp(Math.round(toNum(input.ano, 2027)), 2026, 2033);
@@ -933,6 +948,9 @@ export function calculateTransition(input, rtcTables) {
     ? maxZero(base - maxZero(input.tributosPorDentroNaBaseAtual))
     : base;
   const observacoesLegais = [];
+  if (input.ano != null && Math.round(toNum(input.ano, ano)) !== ano) {
+    observacoesLegais.push(`Ano informado (${input.ano}) fora do intervalo modelado (2026-2033): resultado calculado como ${ano}. Não é projeção para o ano informado.`);
+  }
   const irpjCsllMantidos = roundMoney(maxZero(input.irpjCsllMantidos));
   const cppMantida = roundMoney(maxZero(input.cppMantida));
   const dasResidual = roundMoney(maxZero(input.dasResidualSimples));
@@ -975,6 +993,12 @@ export function calculateTransition(input, rtcTables) {
   const reducao = reducaoIbs === reducaoCbs ? reducaoIbs : null;
   const fatorReducaoIbs = (100 - reducaoIbs) / 100;
   const fatorReducaoCbs = (100 - reducaoCbs) / 100;
+  // Redução passada direto por quem chama (sem meta resolvida numa base):
+  // aplicada, mas declarada como não conferida aqui.
+  if ((reducaoIbs > 0 || reducaoCbs > 0) && input.mercadoriaReducaoConfirmadaPercent == null &&
+      !input.servicoMeta?.reducaoAplicada && !input.mercadoriaMeta?.reducaoAplicada) {
+    observacoesLegais.push(`Redução de IBS ${reducaoIbs}% / CBS ${reducaoCbs}% informada por quem chama e aplicada sem conferência nesta biblioteca (não veio de resolverServico/resolverMercadoria). Confira o enquadramento e o fundamento antes de usar.`);
+  }
   const obsServico = observacaoServico(input.servicoMeta);
   if (obsServico) observacoesLegais.push(obsServico);
   const obsMercadoria = observacaoMercadoria(input.mercadoriaMeta);
@@ -1045,6 +1069,9 @@ export function calculateTransition(input, rtcTables) {
       : 'Mês não informado: resultado de 2027 supõe competência a partir de março (CBS padrão de 10,4% = referência de 10,5% da Resolução do Senado nº 61/2026 menos 0,1 p.p., mais IBS-teste de 0,1%). Para janeiro/fevereiro, informe o mês.');
   }
   if (ano >= 2028) observacoesLegais.push(`Alíquotas de ${ano} são ESTIMATIVAS de referência (CBS ${roundMoney(cbsAnoPercent)}% + IBS ${roundMoney(ibsUfAnoPercent + ibsMunAnoPercent)}%), sem resolução fixadora até 22/12/2026; a Resolução do Senado nº 61/2026 vale só para 2027. Trate como cenário, não como valor exato.`);
+  if (input.aliquotaSeletivoPercent != null && maxZero(input.aliquotaSeletivoPercent) > 0 && !janFev27) {
+    observacoesLegais.push(`Imposto Seletivo calculado com a alíquota de ${maxZero(input.aliquotaSeletivoPercent)}% informada por quem chama; incidência e alíquota do Seletivo não são conferidas nesta biblioteca.`);
+  }
   if (input.aliquotaSeletivoPercent == null && ano >= 2027) {
     observacoesLegais.push('Imposto Seletivo não calculado: depende do produto (MP 1.399/2026 em tramitação) e não foi informado. Se o bem for tributado pelo Seletivo, some-o à parte.');
   }
@@ -1368,6 +1395,9 @@ export function calculateRealEstateReform(input, rtcTables) {
   const aplicarTrava265 = input.aplicarTrava265 === true && input.aliquotaPadraoOverridePercent == null;
   const aliquotaPadraoAno = aplicarTrava265 && aliquotaSemTrava > 26.5 ? 26.5 : aliquotaSemTrava;
   const observacoesLegais = [];
+  if (input.ano != null && Math.round(toNum(input.ano, ano)) !== ano) {
+    observacoesLegais.push(`Ano informado (${input.ano}) fora do intervalo modelado (2026-2033): resultado calculado como ${ano}. Não é projeção para o ano informado.`);
+  }
   if (aliquotaSemTrava > 26.5) observacoesLegais.push(aplicarTrava265
     ? `Cenário COM a meta de 26,5% da LC 214/2025 (art. 475), por opção explícita; sem a meta a soma estimada seria ${aliquotaSemTrava}%. A redução depende do Congresso.`
     : `Cenário SEM a meta de 26,5%: soma estimada de ${aliquotaSemTrava}% (estimativa, sem resolução fixadora). A meta do art. 475 da LC 214/2025 não é redução automática.`);
@@ -1461,7 +1491,6 @@ export function calculateRealEstateReform(input, rtcTables) {
 
 // =========================================================================
 // Motor de Perfil Fiscal (RBT12, RBA, FS12, Fator R e Alertas)
-// Portado de CompanyProfileEngine.kt
 // =========================================================================
 export function calculateCompanyProfile(company, records = [], competenciaAlvo = null) {
   const now = new Date();
@@ -1581,7 +1610,6 @@ export function calculateCompanyProfile(company, records = [], competenciaAlvo =
 
 // =========================================================================
 // Motor de Reequilíbrio de Contratos (Lei 14.133/2021 & Acórdão TCU 2622/2013)
-// Portado integralmente de ContractRebalanceEngine.kt
 // =========================================================================
 export function calculateBdi(c = {}) {
   const t = toNum(c.t, 0);

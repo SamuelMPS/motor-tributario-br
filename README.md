@@ -1,84 +1,127 @@
 # motor-tributario-br
 
-Biblioteca pura de cálculo tributário brasileiro: regime atual e Reforma
-(IBS/CBS), Simples Nacional e híbrido, pessoa física, imóveis e contratos
-públicos. Centavos inteiros, premissa nunca presumida, memória de cálculo
-com fundamento legal em cada linha.
+Biblioteca de cálculo tributário brasileiro em JavaScript puro (Node ≥ 20,
+sem dependências): regime atual, transição para IBS/CBS, Simples Nacional
+e opção pelo regime regular (híbrido), MEI e nanoempreendedor, pessoa
+física, imóveis, contratos públicos com BDI e DIFAL. Valores em centavos
+inteiros. Cada resultado traz a memória de cálculo e as observações
+legais do que foi aplicado, do que foi presumido e do que ficou fora.
 
-O problema: a partir de **01/03/2027** a CBS e as novas alíquotas do IBS
-começam a valer (jan-fev/2027 mantém o regime de 2026), e quem emite nota,
-precifica ou reequilibra contrato precisa refazer a conta sem chutar
-enquadramento. Esta biblioteca faz a conta e declara o que não sabe.
+O problema que ela resolve: a partir de 01/03/2027 a CBS e as novas
+alíquotas do IBS passam a valer (janeiro e fevereiro de 2027 mantêm o
+regime de 2026), e quem precifica, emite nota ou reequilibra contrato
+precisa refazer a conta sem chutar enquadramento. Aqui, redução só entra
+com enquadramento confirmado por quem chama, e o que a biblioteca não
+sabe sai declarado no resultado, não escondido num padrão silencioso.
 
-> **Ferramenta educacional e de apoio. Não é parecer fiscal**, não
-> substitui contador nem a legislação vigente. Sem garantia, nos termos
-> da licença MIT.
+> Ferramenta educacional e de apoio ao cálculo. **Não é parecer fiscal**,
+> não substitui contador nem a leitura da legislação vigente. Sem
+> garantia, nos termos da licença MIT.
 
-## O que faz / o que não faz — limites
+## O que faz
 
-Faz: função pura que recebe cenário e devolve valores, memória de cálculo
-e observações legais. Sem interface, sem conta, sem banco, sem rede, sem
-variável de ambiente. Redução só entra com enquadramento confirmado por
-quem chama; percentual nunca vem do chamador quando há base para resolver.
+Funções puras: recebem o cenário, devolvem valores, memória de cálculo e
+observações legais. Sem interface, sem conta, sem banco, sem rede, sem
+variável de ambiente. As bases de dados (NCM × LC 214, cClassTrib,
+alíquotas de transição, ICMS por UF, ISS de municípios) vão versionadas
+em `data/`, com manifesto e hash SHA-256.
 
-Não faz / não decide (declarado no resultado, nunca escondido):
+Principais funções: `calculateCurrentTax`, `calculateTransition`,
+`calculateSimplesNacional`, `calculateSimplesTransition`, `simulate2027`
+(guia única × híbrido), `calculateMei`, `avaliarNanoempreendedor`,
+`calculateRealEstateReform`, `rebalanceContract`, `calculateBdi`,
+`calculateCompanyProfile`, `calculateDifal`, `calcularIrpfInssPf`.
+Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
+`avaliarPessoaFisica`, `erroNota`. Serviço (base injetável, ver abaixo):
+`catalogs.resolverServico`, `reclassificarServico`.
 
-- **Imposto Seletivo**: camada sinalizada quando o prefixo consta do
-  Anexo XVII; alíquota e incidência não são calculadas.
-- **ZFM/ALC e RTS**: benefício depende de origem, destino e habilitação;
-  operação declarada como ZFM/RTS não fecha resultado por NCM.
+## O que não faz — limites
+
+- **Imposto Seletivo**: não calcula incidência nem alíquota. Na consulta
+  por NCM, sinaliza a camada quando o prefixo consta do Anexo XVII. Em
+  `calculateTransition`, só entra se quem chama informar
+  `aliquotaSeletivoPercent`, e isso sai declarado como não conferido.
+- **Monofásico**: sinalizado por prefixo na consulta NCM; a apuração
+  monofásica não é calculada.
+- **ZFM/ALC e RTS**: benefício depende de origem, destino e habilitação.
+  Operação declarada como ZFM/RTS não fecha resultado por NCM; os matches
+  voltam como referência. A exceção do IPI ligada à ZFM também não é
+  modelada.
 - **Medicamento com alíquota zero**: nunca automático. Depende da lista
   do ato conjunto MF/CGIBS (LC 214/2025, art. 146, § 3º), não localizada
-  em fonte primária até 22/12/2026; a regra geral declarada é a redução
+  em fonte primária até 22/12/2026. A regra geral declarada é a redução
   de 60% (art. 133), se medicamento registrado.
-- **Quarentena**: 2 vínculos NCM estão em quarentena no manifesto
-  (motivo registrado) e cClassTrib sugerido mas não aceito na NFS-e não
-  aplica redução.
-- **Divergências de contagem** entre os anexos da LC 214 e a Calculadora
-  RFB estão registradas no manifesto, não corrigidas em silêncio.
-- **IRPJ/CSLL de imóvel fora do RET**: não modelados. Fora do RET, o
-  resultado de venda é só IBS/CBS (+ ITBI quando informado); IRPJ/CSLL
-  devem ser apurados à parte. Dentro do RET, os percentuais da opção
-  declarada entram na conta.
-- **Correlação LC 116 x NBS (Anexo VIII) não distribuída**: o material
+- **IRPJ/CSLL de imóvel fora do RET**: não modelados. Fora do RET, a
+  venda devolve só IBS/CBS (mais ITBI, se a alíquota for informada).
+  Dentro do RET, os percentuais da opção declarada entram na conta.
+- **Correlação LC 116 × NBS (Anexo VIII) não distribuída**: o material
   oficial é CC BY-ND 3.0 e o JSON derivado não acompanha este
-  repositório. A resolução de espécie de serviço é opcional/injetável
-  (`loadCatalogs({ correlacaoServicos })`); sem injeção, nenhum
-  enquadramento de serviço é presumido. Ver `NOTICE`.
-- Alíquotas de **2028 em diante são estimativas** de referência
-  declaradas; a Resolução do Senado nº 61/2026 vale só para 2027. A meta
-  de 26,5% (art. 475) vem desligada por padrão.
-- ISS só tem catálogo de municípios do ES (30); município fora do
-  catálogo nunca recebe lei ou alíquota de outra cidade — informe a
-  alíquota da lei municipal.
+  repositório. A resolução de espécie de serviço é opcional e injetável
+  (`loadCatalogs({ correlacaoServicos })`); sem injeção,
+  `resolverServico` devolve erro declarado e nenhum enquadramento de
+  serviço é presumido. Ver `NOTICE` e o exemplo de injeção abaixo.
+- **Alíquotas de 2028 em diante são estimativas** de referência,
+  declaradas como tal no resultado. A Resolução do Senado nº 61/2026 vale
+  só para 2027. A meta de 26,5% (LC 214/2025, art. 475) vem desligada por
+  padrão; ligar é opção explícita e rotulada.
+- **Ano fora de 2026–2033** é calculado como o ano-limite (2026 ou 2033),
+  com aviso no resultado. Não é projeção para o ano informado.
+- **ISS**: o catálogo tem 30 municípios — Vitória, Vila Velha, Serra e
+  Domingos Martins (ES) e as 26 capitais —, cada um com a lei municipal
+  citada e alíquota-padrão de 5% (teto), com opções por categoria onde
+  cadastradas. Município fora do catálogo nunca recebe lei ou alíquota de
+  outra cidade: sem `aliquotaIssPercent` informada, o cálculo de serviço
+  para com erro. Sem município e sem alíquota, usa o teto de 5% como
+  premissa declarada na observação.
+- **ICMS**: catálogo das 27 UFs (alíquota interna, FECP/FECOEP onde há,
+  interestaduais, benefícios do ES). UF informada fora do catálogo é
+  erro, não premissa. Sem UF de origem, o ICMS sai a 17% como premissa
+  declarada. Os arquivos de ICMS e ISS citam a lei de cada alíquota, mas
+  não registram data de conferência: confira a lei vigente antes de usar
+  em produção.
+- **Redução informada direto** em `calculateTransition`
+  (`reducaoPercent`, `reducaoIbsPercent`, `reducaoCbsPercent`) é aplicada
+  sem conferência e declarada como tal. O caminho conferido é resolver
+  antes em `resolverMercadoria`/`resolverServico` e passar o percentual
+  junto com a meta (`mercadoriaMeta`/`servicoMeta`).
+- **Quarentena e divergências**: 2 vínculos NCM estão em quarentena no
+  manifesto, com motivo registrado, e cClassTrib sugerido mas não aceito
+  na NFS-e não aplica redução. Divergências de contagem entre os anexos
+  da LC 214 e a Calculadora RFB estão registradas no manifesto, não
+  corrigidas em silêncio.
 
 ## Fundamento e fontes (com versão)
 
-- LC 214/2025 compilada (com LC 227/2026), EC 132/2023, LC 123/2006,
-  LC 116/2003, Resolução do Senado nº 61/2026 (CBS de referência de
-  2027 e redutor de compras públicas de 39,7%).
-- Vigência: jan-fev/2027 no regime anterior; novos tributos de
-  01/03/2027 (ADIs 8.053/8.071, homologação de 21/12/2026, *ad
-  referendum* até 22/12/2026) — chave desligável em
-  `data/tabelas_rtc.json` (`vigencia.adiamentoStf2027`).
+- LC 214/2025 compilada (com a LC 227/2026), EC 132/2023, LC 123/2006,
+  LC 116/2003, Resolução do Senado nº 61/2026 (CBS de referência de 2027
+  e redutor de compras públicas de 39,7%).
+- Vigência: janeiro e fevereiro de 2027 no regime anterior; tributos
+  novos de 01/03/2027 (ADIs 8.053/8.071, homologação de 21/12/2026, *ad
+  referendum* até 22/12/2026). Chave desligável em
+  `data/tabelas_rtc.json` (`vigencia.adiamentoStf2027`) ou por chamada
+  (`aplicarAdiamentoStf2027: false`).
 - cClassTrib/CST: Informe Técnico 2025.002 **v1.71** (30/10/2026),
   173 códigos, 170 vigentes.
-- Base NCM x LC 214 **v2026.12.22**: 906 vínculos, 444 prefixos,
-  72 exceções, NCM vigente Siscomex (Resolução Gecex nº 948/2026),
-  vínculos operacionais da Calculadora RFB **1.7.3** (MIT, sem efeito
-  vinculante) conferidos contra os anexos da lei.
-- Manifesto com hash SHA-256, contagens, quarentena e divergências:
-  `data/bases/manifesto-bases.json` (`bases.verificarManifesto()`).
+- Base NCM × LC 214 **v2026.12.22**: 906 vínculos, 444 prefixos,
+  72 exceções, NCM vigente Siscomex (Resolução Gecex nº 948/2026).
+  Vínculos operacionais da Calculadora RFB **1.7.3** (MIT, sem efeito
+  vinculante), conferidos contra os anexos da lei.
+- Manifesto com hash, contagens, quarentena e divergências:
+  `data/bases/manifesto-bases.json` (`catalogs.bases.verificarManifesto()`).
 - Atribuições e fronteiras de licença: `NOTICE`.
 
 ## Como usar
 
-Requer Node ≥ 20. Sem dependências.
+Num clone deste repositório:
 
 ```bash
-npm test          # casos-ouro e bases, sem rede
-npm run exemplo   # exemplo executável
+npm test          # testes, sem rede
+npm run exemplo   # exemplos/uso.mjs
 ```
+
+Como dependência de outro projeto, o import é pelo nome do pacote. Dentro
+do clone, troque `'motor-tributario-br'` por `'./src/index.mjs'` (ou o
+caminho relativo equivalente).
 
 ```js
 import { loadCatalogs, calculateCurrentTax, calculateTransition } from 'motor-tributario-br';
@@ -101,36 +144,77 @@ const reforma = calculateTransition(
 console.log(reforma.cargaTotalTransicao);
 ```
 
-Principais funções: `calculateCurrentTax`, `calculateTransition`,
-`calculateSimplesNacional`, `calculateSimplesTransition`, `simulate2027`
-(guia única × híbrido), `calculateMei`, `calculateRealEstateReform`,
-`rebalanceContract`, `calculateCompanyProfile`, `calculateDifal`,
-`calcularIrpfInssPf`; bases: `catalogs.bases.consultarNcm`,
-`resolverMercadoria`, `avaliarPessoaFisica`, `erroNota`; serviço
-(injetável): `catalogs.resolverServico`, `reclassificarServico`.
+### Injetar a correlação LC 116 × NBS
+
+Quem obtiver a base da fonte oficial (Anexo VIII da documentação técnica
+RTC do Portal da NFS-e) pode injetá-la. O formato esperado está no
+comentário de `loadCatalogs` em `src/catalogs.mjs`; injeção malformada
+falha com `TypeError` explicando o formato. O exemplo abaixo usa dados
+**fictícios** (item 99.01, redução de 30%), só para mostrar o formato e a
+fiação até o cálculo — não é dado do Anexo VIII nem regra fiscal:
+
+```js
+const catalogs = loadCatalogs({
+  correlacaoServicos: {
+    manifesto: { versao_oficial: 'exemplo', publicada_em: '2000-01-01' },
+    pares: [{
+      item: '99.01', descricao_item: 'Serviço fictício', ctribnac: '990101',
+      nbs: '9.9999.99.00', descricao_nbs: 'Espécie fictícia',
+      indops: [{ cindop: '100301', local_incidencia_ibs: 'domicílio do adquirente' }],
+      alternativas_condicionais: false,
+      cclasstribs: [{ codigo: '200052', cst: '200', nome: 'fictício',
+        reducao_ibs_pct: 30, reducao_cbs_pct: 30,
+        fundamento: 'exemplo', aceito_nfse: true }]
+    }]
+  }
+});
+
+const resolvido = catalogs.resolverServico(
+  { itemLc116: '99.01', nbs: '9.9999.99.00', confirmado: true }
+);
+if (resolvido.erro) throw new Error(resolvido.erro);
+
+const reforma = calculateTransition(
+  { ano: 2027, mes: 3, baseCalculo: 100000,
+    reducaoIbsPercent: resolvido.reducaoIbsPercent,
+    reducaoCbsPercent: resolvido.reducaoCbsPercent,
+    servicoMeta: resolvido.servicoMeta },
+  catalogs.rtcTables
+);
+// reforma.ibsCbsLiquido === 7350 (CBS 7.280 + IBS 70, com a redução fictícia)
+```
+
+Sem `confirmado: true`, a redução não entra. cClassTrib em quarentena
+(`aceito_nfse: false`) nunca aplica redução. O percentual vem sempre da
+base injetada, nunca de quem chama.
 
 ## Como os números são conferidos
 
-Casos-ouro fiscais **D01–D25** como testes públicos em
-`test/casos-ouro-d01-d25.test.mjs`, cada valor conferido à mão no
-comentário, mais os casos-ouro NCM 1–25 e o manifesto com hash em
-`test/bases-ncm.test.mjs`. Exceção declarada: **D20** (item 17/07 da
-LC 116) depende do catálogo derivado do Anexo VIII CC BY-ND e ficou
-fora junto com ele; D13 cobre a parte distribuída (tabela RTC × IT
-v1.71). Rode `npm test` — verde, sem rede.
+Casos-ouro fiscais **D01–D25** em `test/casos-ouro-d01-d25.test.mjs`,
+cada valor conferido à mão no comentário do teste, mais os casos-ouro
+NCM 1–25 e o manifesto com hash em `test/bases-ncm.test.mjs`, e os
+catálogos/injeção em `test/catalogos-e-injecao.test.mjs`. Rode
+`npm test`: 34 testes, sem rede.
+
+Exceção declarada: o caso fiscal **D20** (item 17.07 da LC 116) depende
+do catálogo derivado do Anexo VIII (CC BY-ND) e ficou fora junto com ele.
+O que o teste cobre é o mecanismo: sem injeção, o item devolve erro
+declarado; com base injetada (fixture sintética), a redução confirmada
+chega ao cálculo e a não confirmada não reduz. D13 cobre a parte
+distribuída (tabela RTC × IT v1.71).
 
 ## Estado do projeto
 
-Versão entregue como está, manutenção **por hobby, sem suporte** e sem
-prazo de resposta. Fork é bem-vindo. Quem precisar de garantia ou de
-enquadramento fechado, contrate um profissional.
+Entregue como está. Manutenção **por hobby, sem suporte** e sem prazo de
+resposta: issue pode ficar sem retorno, e correção de base depende de
+conferência na fonte primária. Fork é bem-vindo. Quem precisar de
+garantia ou de enquadramento fechado, contrate um profissional.
 
 ## Licença e autor
 
-MIT para o código e os dados próprios; atribuições e carve-outs
-(Calculadora RFB MIT, Anexo VIII CC BY-ND não distribuído) no `NOTICE`.
+MIT para o código e os dados próprios. Atribuições e carve-outs
+(Calculadora RFB sob MIT; Anexo VIII CC BY-ND não distribuído) estão no
+`NOTICE`.
 
-Samuel Marques Pinheiro da Silva, auditor fiscal.
-Ferramenta educacional gratuita, feita para ajudar quem precisa
-entender a conta da Reforma.
-Sem canal de suporte: use, confira na lei e adapte no seu fork.
+Samuel Marques Pinheiro da Silva, auditor fiscal. Sem canal de suporte:
+use, confira na lei e adapte no seu fork.

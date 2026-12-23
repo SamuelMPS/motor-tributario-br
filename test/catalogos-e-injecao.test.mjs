@@ -5,13 +5,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCatalogs } from '../src/catalogs.mjs';
+import { calculateTransition, calculateCurrentTax } from '../src/engines.mjs';
 import { parseMoneyToCents, parsePercent } from '../src/money.mjs';
 
 test('catálogos mínimos carregam sem rede e declaram a ausência da correlação', () => {
   const catalogs = loadCatalogs();
   const s = catalogs.summary();
   assert.equal(s.statesCount, 27);
-  assert.equal(s.esMunicipalitiesCount, 30);
+  assert.equal(s.issMunicipalitiesCount, 30); // 4 municípios do ES + 26 capitais
+  assert.equal(s.esMunicipalitiesCount, 30); // alias antigo
   assert.equal(s.cstsCount, 18);
   assert.equal(s.cClassTribsCount, 170);
   assert.equal(s.bases.manifestoOk, true);
@@ -74,4 +76,82 @@ test('money: centavos inteiros, pt-BR e inválido nunca vira zero silencioso', (
   assert.equal(parseMoneyToCents('R$ 20,00'), 2000);
   assert.equal(parseMoneyToCents('abc'), null);
   assert.equal(parsePercent('10,4'), 10.4);
+});
+
+// D20 pelo mecanismo, não pelo dado: o caso fiscal original (item 17.07 da
+// LC 116) depende da correlação derivada do Anexo VIII (CC BY-ND), que não
+// acompanha o repositório. O que dá para fechar sem violar a licença é o
+// comportamento: sem injeção, erro declarado; com base injetada (aqui,
+// fixture sintética fictícia), a redução confirmada atravessa até o cálculo.
+test('D20 (mecanismo): sem injeção erro declarado; injetada, redução chega ao cálculo', () => {
+  const semBase = loadCatalogs();
+  const r = semBase.resolverServico({ itemLc116: '17.07', nbs: 'nao-informada', confirmado: true });
+  assert.match(r.erro, /não distribuída/);
+  assert.deepEqual(semBase.searchEspecies('17.07'), []);
+  assert.deepEqual(semBase.reclassificarServico('17.07').candidatas, []);
+
+  const catalogs = loadCatalogs({ correlacaoServicos: fixtureSintetica });
+  const resolvido = catalogs.resolverServico({ itemLc116: '99.01', nbs: '9.9999.99.00', confirmado: true });
+  assert.equal(resolvido.erro, undefined);
+  // Base 100.000, mar/2027: CBS 10,4% e IBS 0,1%, redução fictícia de 30%
+  // -> CBS 7.280 + IBS 70 = 7.350 (sem outros tributos na conta).
+  const t = calculateTransition({
+    ano: 2027, mes: 3, baseCalculo: 100000,
+    reducaoIbsPercent: resolvido.reducaoIbsPercent,
+    reducaoCbsPercent: resolvido.reducaoCbsPercent,
+    servicoMeta: resolvido.servicoMeta
+  }, catalogs.rtcTables);
+  assert.equal(t.cbsBruto, 7280);
+  assert.equal(t.ibsTotalBruto, 70);
+  assert.equal(t.ibsCbsLiquido, 7350);
+  assert.ok(t.observacoesLegais.some((o) => /Espécie: item 99\.01/.test(o)));
+  // Sem confirmar, a mesma fiação não reduz nada.
+  const naoConfirmado = catalogs.resolverServico({ itemLc116: '99.01', nbs: '9.9999.99.00' });
+  const t2 = calculateTransition({
+    ano: 2027, mes: 3, baseCalculo: 100000,
+    reducaoIbsPercent: naoConfirmado.reducaoIbsPercent,
+    reducaoCbsPercent: naoConfirmado.reducaoCbsPercent,
+    servicoMeta: naoConfirmado.servicoMeta
+  }, catalogs.rtcTables);
+  assert.equal(t2.ibsCbsLiquido, 10500);
+});
+
+test('injeção malformada falha com erro claro, nunca com dado presumido', () => {
+  assert.throws(() => loadCatalogs({ correlacaoServicos: 'texto' }), /correlacaoServicos inválida/);
+  assert.throws(() => loadCatalogs({ correlacaoServicos: { pares: 'x' } }), /pares deve ser uma lista/);
+  assert.throws(() => loadCatalogs({ correlacaoServicos: { pares: [{ item: '1' }] } }), /sem item\/nbs/);
+});
+
+test('UF inválida e regime desconhecido não viram premissa silenciosa', () => {
+  const catalogs = loadCatalogs();
+  assert.throws(
+    () => calculateCurrentTax({ regime: 'LUCRO_PRESUMIDO', operationType: 'MERCADORIA', valorMercadoria: 1000, ufOrigem: 'XX' }, catalogs),
+    /UF de origem "XX" fora do catálogo/);
+  assert.throws(
+    () => calculateCurrentTax({ regime: 'LUCRO_PRESUMIDO', operationType: 'MERCADORIA', valorMercadoria: 1000, ufOrigem: 'ES', ufDestino: 'XX', consumidorFinalNaoContribuinte: true }, catalogs),
+    /UF de destino "XX" fora do catálogo/);
+  assert.throws(
+    () => calculateCurrentTax({ regime: 'FOO', operationType: 'SERVICO', valorServico: 1000, aliquotaIssPercent: 5 }, catalogs),
+    /Regime "FOO" desconhecido/);
+  // Município do catálogo casa sem acento; fora do catálogo continua erro.
+  const vitoria = calculateCurrentTax(
+    { regime: 'LUCRO_PRESUMIDO', operationType: 'SERVICO', valorServico: 1000, ufOrigem: 'ES', municipio: 'Vitoria' }, catalogs);
+  assert.equal(vitoria.iss, 50);
+  // Sem UF em mercadoria: premissa de 17% declarada na observação.
+  const semUf = calculateCurrentTax(
+    { regime: 'LUCRO_PRESUMIDO', operationType: 'MERCADORIA', valorMercadoria: 1000 }, catalogs);
+  assert.ok(semUf.observacoesLegais.some((o) => /premissa declarada/.test(o)));
+});
+
+test('redução/seletivo do chamador e ano fora da faixa são declarados no resultado', () => {
+  const catalogs = loadCatalogs();
+  const t = calculateTransition({ ano: 2027, mes: 3, baseCalculo: 100000, reducaoPercent: 60 }, catalogs.rtcTables);
+  assert.equal(t.cbsBruto, 4160);
+  assert.ok(t.observacoesLegais.some((o) => /informada por quem chama e aplicada sem conferência/.test(o)));
+  const s = calculateTransition({ ano: 2027, mes: 3, baseCalculo: 100000, aliquotaSeletivoPercent: 10 }, catalogs.rtcTables);
+  assert.equal(s.impostoSeletivo, 10000);
+  assert.ok(s.observacoesLegais.some((o) => /Seletivo calculado com a alíquota.*informada por quem chama/.test(o)));
+  const fora = calculateTransition({ ano: 2040, baseCalculo: 100000 }, catalogs.rtcTables);
+  assert.equal(fora.ano, 2033);
+  assert.ok(fora.observacoesLegais.some((o) => /fora do intervalo modelado/.test(o)));
 });

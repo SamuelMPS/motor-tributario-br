@@ -31,7 +31,7 @@ const SEM_CORRELACAO =
 
 /**
  * Carrega os dados mínimos do motor: tabelas de transição RTC, ICMS por UF,
- * ISS de municípios do ES e as bases NCM x LC 214 / cClassTrib.
+ * ISS (4 municípios do ES e as 26 capitais) e as bases NCM x LC 214 / cClassTrib.
  *
  * A correlação LC 116 x NBS (Anexo VIII) é OPCIONAL e injetável, porque o
  * material oficial é CC BY-ND 3.0 e esta biblioteca não distribui o JSON
@@ -47,10 +47,23 @@ const SEM_CORRELACAO =
  * espécie devolvem lista vazia — nunca um enquadramento presumido.
  */
 export function loadCatalogs({ correlacaoServicos = null } = {}) {
+  if (correlacaoServicos !== null && correlacaoServicos !== undefined) {
+    const invalida = (detalhe) => new TypeError(
+      `correlacaoServicos inválida: ${detalhe}. Formato esperado: ` +
+      '{ manifesto: { versao_oficial, publicada_em }, pares: [{ item, nbs, cclasstribs: [...] }] } ' +
+      '(ver comentário de loadCatalogs em src/catalogs.mjs).');
+    if (typeof correlacaoServicos !== 'object' || Array.isArray(correlacaoServicos)) throw invalida('esperado um objeto');
+    if (!Array.isArray(correlacaoServicos.pares)) throw invalida('pares deve ser uma lista');
+    for (const [i, par] of correlacaoServicos.pares.entries()) {
+      if (!par || typeof par !== 'object' || !par.item || !par.nbs) throw invalida(`pares[${i}] sem item/nbs`);
+      if (par.cclasstribs !== undefined && !Array.isArray(par.cclasstribs)) throw invalida(`pares[${i}].cclasstribs deve ser uma lista`);
+      if (par.indops !== undefined && !Array.isArray(par.indops)) throw invalida(`pares[${i}].indops deve ser uma lista`);
+    }
+  }
   const rtcTables = loadJson('tabelas_rtc.json');
   const bases = loadBases();
-  const estadosIcms = loadJson('estados_icms_sudeste.json');
-  const municipiosIssEs = loadJson('municipios_iss_es.json');
+  const estadosIcms = loadJson('estados_icms.json');
+  const municipiosIssEs = loadJson('municipios_iss.json');
 
   const servicosBase = correlacaoServicos;
   const servicoPares = servicosBase?.pares || [];
@@ -176,6 +189,8 @@ export function loadCatalogs({ correlacaoServicos = null } = {}) {
         cClassTribsCount: (rtcTables.cClassTribs || []).length,
         bases: bases.summary(),
         statesCount: (estadosIcms.estados || []).length,
+        issMunicipalitiesCount: (municipiosIssEs.municipios || []).length,
+        // Alias antigo (nome enganoso: são 4 do ES + 26 capitais); mantido por compatibilidade.
         esMunicipalitiesCount: (municipiosIssEs.municipios || []).length,
         servicos: servicosBase
           ? {

@@ -23,8 +23,7 @@ export function digitsOnly(text = '') {
   return String(text).replace(/\D/g, '');
 }
 
-// Bases versionadas geradas por scripts/gerar-bases-ncm.py (manifesto com
-// hash) + curadoria separada. Nada aqui inventa código ou percentual:
+// Bases versionadas (manifesto com hash) + curadoria separada. Nada aqui inventa código ou percentual:
 // redução só vem da tabela cClassTrib IT 2025.002 v1.71.
 export function loadBases() {
   const manifesto = loadJson(path.join(BASES_DIR, 'manifesto-bases.json'));
@@ -73,7 +72,7 @@ export function loadBases() {
   //   medicamento: true|false, tipoMedicamento: 'soro_vacina', saudeMenstrual: true|false,
   //   operacao: 'interna'|'importacao'|'rts'|'zfm', medicamentoUsoProprio: true }
   function consultarNcm(ncmRaw, contextoBruto = {}) {
-    // Aliases aceitos das rotas/UI; internamente um só vocabulário.
+    // Aliases aceitos na entrada; internamente um só vocabulário.
     const contexto = { ...contextoBruto };
     if (contexto.registro === undefined) contexto.registro = contexto.registroAnvisa;
     if (!contexto.descricaoConfirmada) contexto.descricaoConfirmada = contexto.confirmadoDescricao;
@@ -331,7 +330,7 @@ export function loadBases() {
 
   // Integração com o cálculo de mercadoria (ponto único, espelha
   // resolverServico): redução só com enquadramento confirmado pelo
-  // usuário e resolvido na biblioteca; percentual nunca vem do cliente.
+  // usuário e resolvido na biblioteca; percentual nunca vem de quem chama.
   function resolverMercadoria(mercadoria) {
     if (mercadoria === undefined || mercadoria === null) return null;
     if (typeof mercadoria !== 'object' || Array.isArray(mercadoria)) {

@@ -1,1 +1,45 @@
-{"author":"Samuel Marques Pinheiro da Silva","description":"Biblioteca pura de cálculo tributário brasileiro: regime atual, Reforma IBS/CBS, Simples e híbrido, pessoa física, imóveis e contratos. Centavos inteiros, premissa nunca presumida, memória de cálculo com fundamento.","engines":{"node":">=20"},"exports":{".":"./src/index.mjs","./bases":"./src/bases.mjs","./catalogs":"./src/catalogs.mjs","./engines":"./src/engines.mjs","./money":"./src/money.mjs"},"files":["src","data","exemplos","README.md","LICENSE","NOTICE"],"keywords":["tributos","reforma-tributaria","ibs","cbs","simples-nacional","lc-214","brasil"],"license":"MIT","main":"./src/index.mjs","name":"motor-tributario-br","scripts":{"exemplo":"node exemplos/uso.mjs","test":"node --test test/*.test.mjs"},"type":"module","version":"0.1.0"}
+{
+  "author": "Samuel Marques Pinheiro da Silva",
+  "description": "Biblioteca pura de cálculo tributário brasileiro: regime atual, Reforma IBS/CBS, Simples e híbrido, pessoa física, imóveis e contratos. Centavos inteiros, premissa nunca presumida, memória de cálculo com fundamento.",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./bases": "./src/bases.mjs",
+    "./catalogs": "./src/catalogs.mjs",
+    "./engines": "./src/engines.mjs",
+    "./money": "./src/money.mjs"
+  },
+  "files": [
+    "src",
+    "data",
+    "exemplos",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "tributos",
+    "reforma-tributaria",
+    "ibs",
+    "cbs",
+    "simples-nacional",
+    "lc-214",
+    "brasil"
+  ],
+  "license": "MIT",
+  "main": "./src/index.mjs",
+  "name": "motor-tributario-br",
+  "scripts": {
+    "exemplo": "node exemplos/uso.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SamuelMPS/motor-tributario-br.git"
+  },
+  "homepage": "https://github.com/SamuelMPS/motor-tributario-br"
+}

@@ -32,3 +32,8 @@ for (const o of reforma.observacoesLegais) console.log(`  - ${o}`);
 // Base NCM x LC 214: descrição decide; sem confirmação, nada é presumido.
 const consulta = catalogs.bases.consultarNcm('96190000');
 console.log(`\nNCM 9619.00.00: selo ${consulta.selo} — ${consulta.motivo || 'confirme a descrição'}`);
+
+// Serviço sem a correlação LC 116 x NBS (não distribuída, CC BY-ND):
+// erro declarado, nenhum enquadramento presumido.
+const servico = catalogs.resolverServico({ itemLc116: '17.07', nbs: 'nao-informada', confirmado: true });
+console.log(`\nServiço sem base injetada: ${servico.erro}`);
