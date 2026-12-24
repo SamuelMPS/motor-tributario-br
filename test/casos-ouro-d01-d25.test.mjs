@@ -18,14 +18,17 @@ test('D01 jan-fev/2027 regime atual; CBS/IBS novos so de marco', () => {
   // IRPJ 960 + CSLL 576 = 1.536. Total atual/fev = 3.266.
   const cur = calculateCurrentTax({ regime: 'LUCRO_PRESUMIDO', operationType: 'SERVICO', valorServico: 20000, ufOrigem: 'ES', municipio: 'Vitória', ano: 2027, mes: 2 }, catalogs);
   assert.equal(cur.totalTributos, 3266);
-  const comum = { baseCalculo: 20000, baseCalculoIsPorDentro: true, tributosPorDentroNaBaseAtual: 1730, insumosCreditaveis: 4000, pisCofinsAtualIntegral: 730, issAtualIntegral: 1000, irpjCsllMantidos: 1536, regimeOrigem: 'LUCRO_PRESUMIDO' };
+  const comum = { baseCalculo: 20000, tributosExcluidosDaBase: { iss: 1000, pis: 130, cofins: 600 }, insumosCreditaveis: 4000, pisCofinsAtualIntegral: 730, issAtualIntegral: 1000, irpjCsllMantidos: 1536, regimeOrigem: 'LUCRO_PRESUMIDO' };
   const fev = calculateTransition({ ...comum, ano: 2027, mes: 2 }, rtc);
   assert.equal(fev.cargaTotalTransicao, 3266);
   assert.equal(fev.cbsBruto + fev.ibsTotalBruto, 0);
   assert.ok(fev.observacoesLegais.some((o) => /sem referendo/.test(o)));
-  // Marco: base limpa 18.270; CBS 1.900,08 + IBS 18,27 - credito 420 = 1.498,35; +ISS 1.000 +IRPJ/CSLL 1.536 = 4.034,35
+  // Marco: PIS/COFINS extintos nao deduzem; base = 20.000 - ISS 1.000 = 19.000.
+  // CBS 1.976 + IBS 19 - credito 420 = 1.575; +ISS 1.000 +IRPJ/CSLL 1.536 = 4.111.
   const mar = calculateTransition({ ...comum, ano: 2027, mes: 3 }, rtc);
-  assert.equal(mar.cargaTotalTransicao, 4034.36); // IBS UF/mun arredondados a parte: 9,14+9,14
+  assert.equal(mar.baseLimpaPorFora, 19000);
+  assert.equal(mar.tributosPorDentroDeduzidos, 1000);
+  assert.equal(mar.cargaTotalTransicao, 4111);
   assert.ok(mar.observacoesLegais.some((o) => /Resolução do Senado nº 61\/2026/.test(o)));
 });
 
@@ -137,12 +140,12 @@ test('D14 6a faixa Simples 2027-28 e D16 teto ISS 5% na partilha', () => {
 });
 
 test('D17 ISS retido fora da base; D18 IPI residual; D19 PF 2026 sem teste', () => {
-  const comum = { ano: 2027, mes: 3, baseCalculo: 20000, baseCalculoIsPorDentro: true, tributosPorDentroNaBaseAtual: 1730 };
+  const comum = { ano: 2027, mes: 3, baseCalculo: 20000, tributosExcluidosDaBase: { iss: 1000, pis: 130, cofins: 600 } };
   const retido = calculateTransition({ ...comum, issAtualIntegral: 0 }, rtc);
   const naoRetido = calculateTransition({ ...comum, issAtualIntegral: 1000 }, rtc);
-  assert.equal(retido.baseLimpaPorFora, 18270);
-  assert.equal(naoRetido.baseLimpaPorFora, 18270);
-  assert.equal(retido.cargaTotalTransicao, 1918.36);
+  assert.equal(retido.baseLimpaPorFora, 19000);
+  assert.equal(naoRetido.baseLimpaPorFora, 19000);
+  assert.equal(retido.cargaTotalTransicao, 1995); // 19.000 x 10,5%, sem ISS residual
   assert.equal(calculateTransition({ ano: 2026, baseCalculo: 100000, ipiAtualIntegral: 10000 }, rtc).ipiResidual, 10000);
   assert.equal(calculateTransition({ ano: 2027, mes: 2, baseCalculo: 100000, ipiAtualIntegral: 10000, pisCofinsAtualIntegral: 0 }, rtc).ipiResidual, 10000);
   assert.equal(calculateTransition({ ano: 2027, mes: 3, baseCalculo: 100000, ipiAtualIntegral: 10000 }, rtc).ipiResidual, 0);
@@ -199,8 +202,8 @@ test('D25 DIFAL fora da base PIS/COFINS; credito ICMS insumos no Presumido', () 
 test('QA R3: hibrido 2033 mesma regra (28% sem trava, rotulado), saldo credor, negativos, centavos', () => {
   const h = simulate2027({ anoSimulacao: 2033, faturamentoMensal: 20000, anexoSimples: 'ANEXO_III', faixaSimples: 2, aliquotaEfetivaDasPercent: 7.3, insumosComCreditoPercent: 20 }, rtc);
   // 2033: guia restante = DAS 1.460 x (1-49,1%) = 743,14 (fatia ISS tambem sai);
-  // base limpa 19.283,14 x 28% = 5.399,29 - credito 1.120 = 4.279,29; total 5.022,43
-  assert.equal(h.cenarioB.cargaTributariaTotal, 5022.43);
+  // ISS extinto nao deduz da base: 20.000 x 28% = 5.600 - credito 1.120 = 4.480; total 5.223,14
+  assert.equal(h.cenarioB.cargaTributariaTotal, 5223.14);
   assert.ok(h.observacoesLegais.some((o) => /meta de 26,5/.test(o)));
   const saldo = calculateTransition({ ano: 2027, mes: 3, baseCalculo: 10000, insumosCreditaveis: 50000 }, rtc);
   assert.equal(saldo.ibsCbsLiquido, 0);
@@ -257,7 +260,8 @@ test('D02: Simples fica na guia unica por padrao; hibrido so como opcao (LC 214/
     assert.equal(r.cbsBruto + r.ibsTotalBruto + r.creditoInsumos, 0, `sem CBS/IBS por fora ${ano}`);
   }
   // Painel do híbrido (simulate2027): A = guia única; perda comercial não é tributo.
-  // B: guia restante 1.210,34; base 19.283,14; CBS 2.005,45 + IBS 19,28 − crédito 420 = 2.815,07
+  // B: guia restante 1.210,34; base = 20.000 - ISS na guia 467,14 = 19.532,86;
+  // CBS/IBS 2.050,95 - credito 420 + guia 1.210,34 = 2.841,29
   const h = simulate2027({
     anoSimulacao: 2027, faturamentoMensal: 20000, anexoSimples: 'ANEXO_III', faixaSimples: 2,
     aliquotaEfetivaDasPercent: 7.3, percentualVendasB2B: 75, descontoComercialSemCreditoPercent: 4,
@@ -265,8 +269,8 @@ test('D02: Simples fica na guia unica por padrao; hibrido so como opcao (LC 214/
   }, rtc);
   assert.equal(h.cenarioA.cargaTributariaTotal, 1460);
   assert.equal(h.cenarioA.perdaComercialB2B, 600); // 20.000 × 75% × 4%
-  assert.equal(h.cenarioB.cargaTributariaTotal, 2815.07);
-  assert.equal(h.diferencaMensalBmenosA, 1355.07);
+  assert.equal(h.cenarioB.cargaTributariaTotal, 2841.29);
+  assert.equal(h.diferencaMensalBmenosA, 1381.29);
   assert.equal(h.melhorOpcao, 'A_POR_DENTRO');
 });
 
@@ -286,14 +290,15 @@ test('D02: acima do sublimite, CBS fica na guia e so o IBS sai (Res. CGSN 140/20
   assert.ok(em2027.ibsTotalBruto > 0); // só o IBS sai
   assert.equal(em2027.issResidual, 18750);
   assert.ok(em2027.observacoesLegais.some((o) => /crédito/.test(o)));
-  // 2029: ISS 18.750 × 90% = 16.875; base IBS 342.648,75; IBS 6.030,61; total 92.655,61
+  // 2029: ISS 18.750 x 90% = 16.875; base IBS = 375.000 - 16.875 = 358.125;
+  // IBS 1,76% = 6.303,01; total = guia 69.750 + ISS 16.875 + IBS 6.303,01 = 92.928,01
   const em2029 = calculateSimplesTransition({ ...comum, ano: 2029 }, rtc);
   assert.equal(em2029.cbsBruto, 0);
-  assert.equal(em2029.ibsTotalBruto, 6030.61);
-  assert.equal(em2029.cargaTotalTransicao, 92655.61);
+  assert.equal(em2029.ibsTotalBruto, 6303.01);
+  assert.equal(em2029.cargaTotalTransicao, 92928.01);
   const h = simulate2027({
     anoSimulacao: 2029, faturamentoMensal: 375000, anexoSimples: 'ANEXO_III', faixaSimples: 6,
     aliquotaEfetivaDasPercent: 18.6, dasMensal: 69750, issForaDas: 18750, acimaSublimite: true
   }, rtc);
-  assert.equal(h.cenarioA.cargaTributariaTotal, 92655.61);
+  assert.equal(h.cenarioA.cargaTributariaTotal, 92928.01);
 });

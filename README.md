@@ -136,8 +136,8 @@ const atual = calculateCurrentTax(
 console.log(atual.totalTributos, atual.memoriaCalculo, atual.observacoesLegais);
 
 const reforma = calculateTransition(
-  { ano: 2027, mes: 3, baseCalculo: 20000, baseCalculoIsPorDentro: true,
-    tributosPorDentroNaBaseAtual: 1730, insumosCreditaveis: 4000,
+  { ano: 2027, mes: 3, baseCalculo: 20000,
+    tributosExcluidosDaBase: { iss: 1000 }, insumosCreditaveis: 4000,
     issAtualIntegral: 1000, irpjCsllMantidos: 1536, regimeOrigem: 'LUCRO_PRESUMIDO' },
   catalogs.rtcTables
 );
