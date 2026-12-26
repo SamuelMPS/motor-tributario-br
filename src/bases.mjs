@@ -45,7 +45,8 @@ export function loadBases() {
     for (const chave of ['cclasstrib', 'ncm_lc214']) {
       const b = manifesto.bases[chave];
       const arquivo = path.join(BASES_DIR, b.arquivo);
-      const hash = crypto.createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
+      const conteudo = fs.readFileSync(arquivo, 'utf-8').replace(/\r\n/g, '\n');
+      const hash = crypto.createHash('sha256').update(conteudo).digest('hex');
       if (hash !== b.sha256) problemas.push(`${b.arquivo}: hash diverge do manifesto`);
     }
     return { ok: problemas.length === 0, problemas };
