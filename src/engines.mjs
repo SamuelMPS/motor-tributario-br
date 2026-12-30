@@ -1634,8 +1634,12 @@ export function calculateRealEstateReform(input, rtcTables) {
   if (ano >= 2028) observacoesLegais.push(`Alíquota de ${ano} é estimativa de referência; a Resolução do Senado nº 61/2026 vale só para 2027.`);
   if (janFev27) observacoesLegais.push(AVISO_JAN_FEV_2027);
   if (ano === 2026) observacoesLegais.push('2026 é ano-teste: cobrança de CBS/IBS dispensada (art. 348); imóveis seguem o regime atual neste resultado.');
-  observacoesLegais.push('Redutores sociais nos valores originais da LC 214/2025 (R$ 100 mil / R$ 30 mil / R$ 600), sem correção pelo IPCA confirmada até 22/12/2026.');
+  observacoesLegais.push('Cálculo sobre o valor da operação informado. Redutores sociais de R$ 100 mil / R$ 30 mil / R$ 600 são os valores originais da LC 214/2025, sujeitos a atualização pelo IPCA (Ato Conjunto RFB/CGIBS nº 13/2026); nenhuma correção confirmada foi aplicada.');
+  if (operationType === 'VENDA') {
+    observacoesLegais.push('Quando há redutor de ajuste, ele é o informado: não apura o valor de mercado do imóvel sem valor de referência em 31/12/2026 para o redutor de ajuste inicial (Ato Conjunto RFB/CGIBS nº 11/2026), não aloca créditos por empreendimento/CIB-Obra nem veda o crédito das contrapartidas do redutor de ajuste (Ato Conjunto RFB/CGIBS nº 20/2026) e não recalcula o redutor que usou valor estimado, na conclusão da obra ou anualmente com IPCA (Ato Conjunto RFB/CGIBS nº 21/2026).');
+  }
   if (operationType === 'LOCACAO') {
+    observacoesLegais.push('Não apura a base de locação, cessão ou arrendamento gratuito ou abaixo do valor de mercado por percentual mensal sobre o valor de referência do CIB (Ato Conjunto RFB/CGIBS nº 25/2026: residencial de 0,35% a 0,80%/mês, não residencial de 0,45% a 1,00%/mês e arrendamento/parceria rural de 0,30% a 0,65%/mês sobre o valor de referência rural; anual = mensal × 12). Nesse caso, informe a base de mercado já apurada.');
     observacoesLegais.push('Locação de até 90 dias pode seguir a regra de hotelaria; contrato antigo (até a publicação da LC 214/2025) pode ter opção de 3,65% sobre a receita bruta (art. 487). Nenhuma das duas foi aplicada sem declaração.');
   }
   const itbiMunicipal = operationType === 'VENDA' ? roundMoney((valorOperacao * maxZero(input.aliquotaItbiPercent ?? 0)) / 100) : 0;

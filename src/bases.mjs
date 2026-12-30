@@ -455,6 +455,9 @@ export function loadBases() {
     const tipo = entrada.tipo === 'venda' ? 'venda' : 'locacao';
     const incertezas = [...pf.incertezas];
     if (tipo === 'locacao') {
+      incertezas.push('locação, cessão ou arrendamento gratuito ou abaixo do valor de mercado: a base por percentual mensal sobre o valor de referência do CIB (Ato Conjunto RFB/CGIBS nº 25/2026: residencial de 0,35% a 0,80%/mês, não residencial de 0,45% a 1,00%/mês, arrendamento/parceria rural de 0,30% a 0,65%/mês sobre o valor de referência rural; anual = mensal × 12) não é apurada aqui — a estimativa usa o aluguel informado');
+    }
+    if (tipo === 'locacao') {
       const imoveis = Number(entrada.imoveis);
       const receita = Number(entrada.receitaAnoAnterior);
       const temImoveis = Number.isFinite(imoveis) && entrada.imoveis !== '' && entrada.imoveis != null;
@@ -493,14 +496,14 @@ export function loadBases() {
             ? Math.round(baseTributavel * (aliquota / 100) * 100) / 100
             : null,
           aliquotaUsadaPercent: Number.isFinite(aliquota) && aliquota > 0 ? aliquota : null,
-          nota: 'estimativa orientativa; a alíquota-padrão é a do ano/ente e não foi presumida — informe para fechar o valor'
+          nota: 'estimativa orientativa sobre o aluguel informado; a alíquota-padrão é a do ano/ente e não foi presumida — informe para fechar o valor. Não apura a base de locação gratuita ou abaixo de mercado do Ato Conjunto RFB/CGIBS nº 25/2026, e o redutor social de R$ 600 é o valor original da LC 214/2025, sujeito a atualização pelo IPCA (Ato Conjunto RFB/CGIBS nº 13/2026), sem correção confirmada aplicada'
         };
       }
       return {
         tipo, contribuinte, motivo,
         fundamento: pf.fundamento_locacao,
         limiteReceita: pf.limite_receita_locacao_ano_anterior,
-        limiteNota: pf.limite_nota,
+        limiteNota: `${pf.limite_nota}; o limite de R$ 240 mil e o redutor social de R$ 600 são valores originais da LC 214/2025, sujeitos a atualização pelo IPCA (Ato Conjunto RFB/CGIBS nº 13/2026), sem correção confirmada aplicada aqui`,
         opcaoContratoAntigo: contratoAntigo === true
           ? 'Contrato antigo declarado: avaliar a opção de 3,65% do art. 487 nas condições dele, em vez do regime geral com redução de 70% + redutor social.'
           : contratoAntigo === false ? 'Sem contrato antigo declarado: opção de 3,65% (art. 487) não indicada pelas respostas.' : 'Contrato antigo não informado: opção de 3,65% (art. 487) não avaliada.',
@@ -528,7 +531,7 @@ export function loadBases() {
       tipo, contribuinte, motivo,
       fundamento: pf.fundamento_venda,
       reducaoPercent: contribuinte ? 50 : null,
-      nota: 'Se contribuinte: redução de 50% (art. 261) sobre a base após o redutor de ajuste (art. 257). ITBI e IR sobre ganho de capital continuam e são calculados à parte.',
+      nota: 'Se contribuinte: redução de 50% (art. 261) sobre a base após o redutor de ajuste (art. 257), que é o informado. Não apura o valor de mercado do imóvel sem valor de referência em 31/12/2026 para o redutor de ajuste inicial (Ato Conjunto RFB/CGIBS nº 11/2026), não aloca créditos por empreendimento/CIB-Obra nem veda o crédito das contrapartidas do redutor de ajuste (Ato Conjunto RFB/CGIBS nº 20/2026) e não recalcula o redutor que usou valor estimado (Ato Conjunto RFB/CGIBS nº 21/2026). Redutores sociais de R$ 100 mil / R$ 30 mil são valores originais da LC 214/2025, sujeitos a atualização pelo IPCA (Ato Conjunto RFB/CGIBS nº 13/2026), sem correção confirmada aplicada. ITBI e IR sobre ganho de capital continuam e são calculados à parte.',
       incertezas,
       aviso: 'Teste orientativo a partir das suas respostas, sem salvar dado pessoal. Não é parecer; confirme com contador antes de vender.'
     };

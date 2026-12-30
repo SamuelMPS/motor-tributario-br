@@ -54,6 +54,26 @@ Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
 - **IRPJ/CSLL de imóvel fora do RET**: não modelados. Fora do RET, a
   venda devolve só IBS/CBS (mais ITBI, se a alíquota for informada).
   Dentro do RET, os percentuais da opção declarada entram na conta.
+- **Imóveis e locação — limites dos Atos Conjuntos RFB/CGIBS de
+  dezembro/2026**: `calculateRealEstateReform` e `avaliarPessoaFisica`
+  calculam sobre o valor informado e, quando há, sobre o redutor de
+  ajuste informado. Não apuram o valor de mercado do imóvel sem valor
+  de referência em 31/12/2026 para o redutor de ajuste inicial
+  (Ato nº 11/2026), não alocam créditos por empreendimento/CIB-Obra nem
+  vedam o crédito das contrapartidas do redutor de ajuste
+  (Ato nº 20/2026) e não recalculam o redutor que usou valor estimado,
+  na conclusão da obra ou anualmente com IPCA (Ato nº 21/2026). Também
+  não apuram a base de locação, cessão ou arrendamento gratuito ou
+  abaixo do valor de mercado por percentual mensal sobre o valor de
+  referência do CIB (Ato nº 25/2026: residencial de 0,35% a 0,80%/mês,
+  não residencial de 0,45% a 1,00%/mês e arrendamento/parceria rural
+  de 0,30% a 0,65%/mês sobre o valor de referência rural; anual =
+  mensal × 12) — nesse caso, informe a base de mercado já apurada. Os
+  redutores sociais de R$ 100 mil / R$ 30 mil / R$ 600 e o limite de
+  receita da pessoa física de R$ 240 mil são os valores originais da
+  LC 214/2025, sujeitos a atualização pelo IPCA (Ato nº 13/2026);
+  nenhuma correção confirmada foi aplicada. Essas notas acompanham o
+  resultado (`observacoesLegais`, `nota`, `limiteNota`, `incertezas`).
 - **Correlação LC 116 × NBS (Anexo VIII) não distribuída**: o material
   oficial é CC BY-ND 3.0 e o JSON derivado não acompanha este
   repositório. A resolução de espécie de serviço é opcional e injetável
@@ -202,7 +222,7 @@ Casos-ouro fiscais **D01–D25** em `test/casos-ouro-d01-d25.test.mjs`,
 cada valor conferido à mão no comentário do teste, mais os casos-ouro
 NCM 1–25 e o manifesto com hash em `test/bases-ncm.test.mjs`, e os
 catálogos/injeção em `test/catalogos-e-injecao.test.mjs`. Rode
-`npm test`: 34 testes, sem rede.
+`npm test`: 56 testes, sem rede.
 
 Exceção declarada: o caso fiscal **D20** (item 17.07 da LC 116) depende
 do catálogo derivado do Anexo VIII (CC BY-ND) e ficou fora junto com ele.
