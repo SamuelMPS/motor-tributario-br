@@ -18,6 +18,30 @@ sabe sai declarado no resultado, não escondido num padrão silencioso.
 > não substitui contador nem a leitura da legislação vigente. Sem
 > garantia, nos termos da licença MIT.
 
+## Em 1 minuto
+
+| Pergunta | Resposta |
+|---|---|
+| O que é | Biblioteca JavaScript pura (Node ≥ 20, sem dependências) de cálculo tributário brasileiro, valores em centavos inteiros |
+| O que entra | Cenário declarado por quem chama: regime, operação, valor, UF, município, ano/mês e enquadramento confirmado |
+| O que sai | Valores, memória de cálculo e `observacoesLegais` com o que foi aplicado, o que foi premissa declarada e o que ficou fora |
+| O que não é | Não é parecer fiscal, não emite documento, não valida XML/leiaute, não tem interface, conta, banco nem rede |
+| Onde estão os dados | `data/`, versionados, com manifesto e hash SHA-256 |
+| Como conferir | `npm test` e `npm run exemplo`, sem rede |
+
+## Índice
+
+- [O que faz](#o-que-faz)
+- [O que não faz — limites](#o-que-não-faz--limites)
+- [Fluxo](#fluxo)
+- [Onde mora cada coisa](#onde-mora-cada-coisa)
+- [Fundamento e fontes (com versão)](#fundamento-e-fontes-com-versão)
+- [Como usar](#como-usar)
+- [Como atualizar](#como-atualizar)
+- [Como os números são conferidos](#como-os-números-são-conferidos)
+- [Estado do projeto](#estado-do-projeto)
+- [Licença e autor](#licença-e-autor)
+
 ## O que faz
 
 Funções puras: recebem o cenário, devolvem valores, memória de cálculo e
@@ -37,6 +61,13 @@ rural por grupo; sem enquadramento declarado, não calcula).
 Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
 `avaliarPessoaFisica`, `erroNota`. Serviço (base injetável, ver abaixo):
 `catalogs.resolverServico`, `reclassificarServico`.
+
+Módulo avulso, **não exportado** por `src/index.mjs`:
+`src/retencao-fonte.mjs` (retenção na fonte, IN RFB nº 2.356/2026,
+vigência 01/01/2027). Retenção é antecipação compensável, nunca soma à
+carga do prestador. Quem quiser usar importa o arquivo direto e confere
+o texto oficial certificado antes de produção, como o próprio módulo
+declara.
 
 ## O que não faz — limites
 
@@ -147,9 +178,10 @@ Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
 - **ICMS**: catálogo das 27 UFs (alíquota interna, FECP/FECOEP onde há,
   interestaduais, benefícios do ES). UF informada fora do catálogo é
   erro, não premissa. Sem UF de origem, o ICMS sai a 17% como premissa
-  declarada. Os arquivos de ICMS e ISS citam a lei de cada alíquota, mas
-  não registram data de conferência: confira a lei vigente antes de usar
-  em produção.
+  declarada. Os arquivos de ICMS e ISS citam a lei de cada alíquota e há
+  registro datado em `data/CONFERENCIA-ISS-ICMS.md` (26/12/2026), com a
+  reconferência individual em portal oficial de cada UF e município ainda
+  pendente: confira a lei vigente antes de usar em produção.
 - **Redução informada direto** em `calculateTransition`
   (`reducaoPercent`, `reducaoIbsPercent`, `reducaoCbsPercent`) é aplicada
   sem conferência e declarada como tal. O caminho conferido é resolver
@@ -160,6 +192,48 @@ Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
   na NFS-e não aplica redução. Divergências de contagem entre os anexos
   da LC 214 e a Calculadora RFB estão registradas no manifesto, não
   corrigidas em silêncio.
+
+## Fluxo
+
+```mermaid
+flowchart LR
+  A[Cenário declarado<br/>regime, operação, valor,<br/>UF, município, ano/mês] --> B{Enquadramento<br/>confirmado?}
+  B -- não --> C[Erro ou estado<br/>declarado, sem presumir]
+  B -- sim --> D[Motor em src/engines.mjs<br/>+ crédito presumido 2027]
+  E[Bases versionadas<br/>data/ + manifesto/hash] --> D
+  F[Correlação LC 116 × NBS<br/>injetável, opcional] --> D
+  D --> G[Valores em centavos<br/>+ memória de cálculo<br/>+ observacoesLegais]
+```
+
+1. Quem chama declara o cenário e o enquadramento. Redução só entra com
+   enquadramento confirmado; sem confirmação, o resultado declara o
+   estado ou para com erro, nunca presume.
+2. `loadCatalogs()` carrega as bases de `data/` e confere o manifesto.
+   A correlação LC 116 × NBS é opcional e injetável; sem injeção,
+   serviço não recebe enquadramento presumido.
+3. O motor calcula em centavos inteiros e devolve valores, memória de
+   cálculo e observações legais, incluindo os limites dos atos de
+   dezembro/2026 quando o tema aparece.
+4. Não há saída para documento fiscal: quem chama usa o número onde
+   precisar, conferindo na legislação vigente.
+
+## Onde mora cada coisa
+
+| Arquivo | O que mora nele |
+|---|---|
+| `src/index.mjs` | Porta de entrada: exporta motores, crédito presumido, dinheiro, `loadBases` e `loadCatalogs` |
+| `src/engines.mjs` | Motores de cálculo: regime atual, transição IBS/CBS, Simples e híbrido, MEI/nano, pessoa física, imóveis, contratos/BDI, DIFAL, IRPF/INSS |
+| `src/credito-presumido-2027.mjs` | Crédito presumido 2027 declarado, Portarias MF/CGIBS nº 16 e 17/2026 |
+| `src/retencao-fonte.mjs` | Módulo avulso de retenção, IN RFB nº 2.356/2026; não exportado pelo índice |
+| `src/bases.mjs` | Leitura e consulta das bases, manifesto e hash |
+| `src/catalogs.mjs` | Catálogos e resolução de mercadoria/serviço, com injeção opcional da correlação LC 116 × NBS |
+| `src/money.mjs` | Dinheiro em centavos inteiros e arredondamento |
+| `data/tabelas_rtc.json` | Tabelas da transição e alíquotas 2027 do Ato Conjunto nº 29/2026 |
+| `data/estados_icms.json` / `data/municipios_iss.json` | ICMS das 27 UFs e ISS de 30 municípios, com a lei citada |
+| `data/bases/` | Base NCM × LC 214, cClassTrib e manifesto com hash, quarentena e divergências |
+| `data/CONFERENCIA-ISS-ICMS.md` | Registro datado de conferência das fontes de ISS/ICMS |
+| `test/` | Casos-ouro conferidos à mão e testes de presença das notas de limite |
+| `exemplos/uso.mjs` | Exemplo executável, `npm run exemplo` |
 
 ## Fundamento e fontes (com versão)
 
@@ -267,13 +341,39 @@ Sem `confirmado: true`, a redução não entra. cClassTrib em quarentena
 (`aceito_nfse: false`) nunca aplica redução. O percentual vem sempre da
 base injetada, nunca de quem chama.
 
+## Como atualizar
+
+Para trocar alíquota, parâmetro ou regra por conta própria:
+
+1. **Confira na fonte primária** (DOU, Receita Federal, CGIBS, lei
+   municipal/estadual). Número de post, resumo ou outra ferramenta não
+   entra sem a norma ao lado.
+2. **Ache o dono do dado** na tabela [Onde mora cada coisa](#onde-mora-cada-coisa):
+   alíquota de transição e Ato nº 29 em `data/tabelas_rtc.json`; ICMS em
+   `data/estados_icms.json`; ISS em `data/municipios_iss.json`; NCM e
+   cClassTrib em `data/bases/`; regra de cálculo em `src/engines.mjs`;
+   crédito presumido em `src/credito-presumido-2027.mjs`.
+3. **Edite só o dono**, mantendo a citação da fonte e a vigência junto do
+   valor. Se a base tiver manifesto, atualize contagens e hash
+   (`catalogs.bases.verificarManifesto()` confere).
+4. **Recalcule um exemplo à mão** a partir da norma, linha por linha, e
+   grave a conta no comentário do teste. Nunca confira número novo só
+   rodando o próprio motor.
+5. **Declare o limite** se a norma nova não for computada por inteiro:
+   nota em `observacoesLegais` e na seção de limites deste README, com o
+   trecho travado por teste de presença quando já houver um.
+6. **Rode `npm test` e `npm run exemplo`**, sem rede. Teste vermelho não
+   publica.
+7. **Publique na `main`** com mensagem dizendo a norma, a data e o que
+   mudou. Sem promessa de manutenção: o projeto é por hobby, sem suporte.
+
 ## Como os números são conferidos
 
 Casos-ouro fiscais **D01–D25** em `test/casos-ouro-d01-d25.test.mjs`,
 cada valor conferido à mão no comentário do teste, mais os casos-ouro
 NCM 1–25 e o manifesto com hash em `test/bases-ncm.test.mjs`, e os
 catálogos/injeção em `test/catalogos-e-injecao.test.mjs`. Rode
-`npm test`: 56 testes, sem rede.
+`npm test`, sem rede.
 
 Exceção declarada: o caso fiscal **D20** (item 17.07 da LC 116) depende
 do catálogo derivado do Anexo VIII (CC BY-ND) e ficou fora junto com ele.
