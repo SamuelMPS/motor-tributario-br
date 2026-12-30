@@ -58,6 +58,12 @@ export function isJanFev2027(ano, mes, input = {}, rtcTables = null) {
 export const AVISO_JAN_FEV_2027 =
   'Janeiro e fevereiro de 2027: mantido o regime vigente em 31/12/2026 (PIS/COFINS, IPI, ICMS e ISS); CBS, novas alíquotas do IBS e Imposto Seletivo só a partir de 01/03/2027, pela homologação de acordo nas ADIs 8.053/8.071 (21/12/2026), ainda sem referendo do Plenário do STF. Se o Plenário decidir diferente, este resultado muda.';
 
+// Limite documental (Atos Conjuntos RFB/CGIBS nº 12, 15 e 27/2026 e Atos
+// Técnicos Conjuntos nº 15, 16 e 17/2026): cálculo de carga não é emissão,
+// validação de leiaute, split payment nem vencimento.
+export const NOTA_LIMITE_DOCUMENTO_FISCAL_ATOS_12_15_27 =
+  'Documento fiscal e recolhimento não são modelados aqui: não emite documento, não valida XML/leiaute e não usa a NT SE/CGNFS-e nº 008 v1.03 da NFS-e (Ato Técnico Conjunto nº 15/2026), a NT 2025.002-RTC v1.61 da NF-e modelo 55/NFC-e modelo 65 (Ato Técnico Conjunto nº 16/2026) nem os manuais/OpenAPI do split payment (Ato Técnico Conjunto nº 17/2026: Guia Introdutório 1.0.0, Manual de Integração e Documento OpenAPI 1.2.0, Manual de Operações, de Segurança e de Tempos 1.1.0). Também não cobre emissão, eventos ou cancelamento dos 18 documentos fiscais eletrônicos do Ato Conjunto RFB/CGIBS nº 12/2026 (208 artigos, da NF-e modelo 55 à NF-e ABI modelo 77, com DeRE). Pelo Ato Conjunto RFB/CGIBS nº 27/2026, que altera o Ato nº 4/2026, a obrigatoriedade de DF-e começa em 01/03/2027 nos fornecimentos de bens imateriais fora da lista da LC 116/2003 e sem incidência de ICMS, na cobrança de taxas e receitas pelo condomínio edilício, nas locações de bens móveis e nas locações, cessões onerosas e arrendamentos de bens imóveis (ressalvada a alínea "d" do Ato nº 4/2026) e para o Simples Nacional não optante pelo regime regular. O recolhimento transitório de janeiro a outubro de 2027 do Ato Conjunto RFB/CGIBS nº 15/2026 (saldo estimado e saldo a recolher, com prazos próprios) não é calculado: resultado de janeiro/fevereiro de 2027 é de carga/regime, não de vencimento nem de documento.';
+
 // Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026 (PDF oficial CGIBS):
 // alíquotas CBS/IBS de 2027 como DADO com fonte, espelhado em
 // data/tabelas_rtc.json (aliquotas2027AtoConjunto29) e conferido por teste
@@ -1307,6 +1313,7 @@ export function calculateTransition(input, rtcTables) {
   const nano = input.nanoempreendedor === true;
   if (nano) observacoesLegais.push('Nanoempreendedor (LC 214/2025, art. 26, IV): não é contribuinte de CBS/IBS; ISS/ICMS residuais e IRPF/INSS seguem as regras próprias.');
   if (janFev27) observacoesLegais.push(AVISO_JAN_FEV_2027);
+  if (ano === 2027) observacoesLegais.push(NOTA_LIMITE_DOCUMENTO_FISCAL_ATOS_12_15_27);
   if (ano === 2027 && !janFev27) {
     observacoesLegais.push(mes
       ? 'CBS/IBS de 2027 pelo Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026: CBS referência de 10,5% (Resolução do Senado nº 61/2026) menos 0,1 p.p. = 10,4% sem lei específica (arts. 2º e 3º), IBS 0,05% estadual + 0,05% municipal (art. 4º). O Ato não altera o calendário de cobrança.'
@@ -1477,6 +1484,7 @@ export function calculateSimplesTransition(input, rtcTables) {
   );
 
   if (janFev27) resultado.observacoesLegais.push(AVISO_JAN_FEV_2027 + ' No Simples, a guia de jan-fev/2027 segue a composição anterior (sem CBS/IBS novos fora da guia).');
+  if (ano === 2027) resultado.observacoesLegais.push(NOTA_LIMITE_DOCUMENTO_FISCAL_ATOS_12_15_27);
   if (ano >= 2027 && !janFev27 && !optouRegimeRegular) {
     resultado.observacoesLegais.push(
       acimaSublimite
@@ -1649,6 +1657,7 @@ export function calculateRealEstateReform(input, rtcTables) {
     : `Cenário SEM a meta de 26,5%: soma estimada de ${aliquotaSemTrava}% (estimativa, sem resolução fixadora). A meta do art. 475 da LC 214/2025 não é redução automática.`);
   if (ano >= 2028) observacoesLegais.push(`Alíquota de ${ano} é estimativa de referência; a Resolução do Senado nº 61/2026 vale só para 2027.`);
   if (janFev27) observacoesLegais.push(AVISO_JAN_FEV_2027);
+  if (ano === 2027) observacoesLegais.push(NOTA_LIMITE_DOCUMENTO_FISCAL_ATOS_12_15_27);
   if (ano === 2026) observacoesLegais.push('2026 é ano-teste: cobrança de CBS/IBS dispensada (art. 348); imóveis seguem o regime atual neste resultado.');
   observacoesLegais.push('Cálculo sobre o valor da operação informado. Redutores sociais de R$ 100 mil / R$ 30 mil / R$ 600 são os valores originais da LC 214/2025, sujeitos a atualização pelo IPCA (Ato Conjunto RFB/CGIBS nº 13/2026); nenhuma correção confirmada foi aplicada.');
   if (operationType === 'VENDA') {
@@ -1941,6 +1950,7 @@ export function rebalanceContract(input = {}) {
   });
   if (pub) {
     observacoesLegais.push(pub.aviso);
+    if (Math.round(toNum(input.ano ?? 2027, 2027)) === 2027) observacoesLegais.push(NOTA_LIMITE_DOCUMENTO_FISCAL_ATOS_12_15_27);
     if (pub.tPorFora != null) bdiReeqInput.tPorFora = pub.tPorFora;
   } else if (toNum(bdiReeqInput.tPorFora, 0) > 0) {
     observacoesLegais.push('Tributo por fora informado por você, sem enquadramento de contrato público declarado; confira se há redutor de compras públicas aplicável (2027: 39,7% sobre CBS e IBS, Ato Conjunto RFB/CGIBS nº 29/2026, art. 6º). Reequilíbrio exige prova da carga efetiva, incluindo créditos (LC 214/2025, arts. 373 a 377).');
