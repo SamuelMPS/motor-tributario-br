@@ -95,11 +95,13 @@ test('D08 COMPETE-ES so interestadual/setor; DIFAL preservado', () => {
 
 test('D09 contrato publico 2027: redutor 39,7% e ISS fora da base', () => {
   const pub = tributoPorForaContratoPublico({ ano: 2027, mes: 3, contratantePublico: true, issPercent: 5 });
-  assert.equal(pub.cbsPercent, 6.2712);
-  // Preco antes de CBS 147.169,94; (6,2712+0,1)% sobre 95% => 156.077,61
+  assert.equal(pub.cbsPercent, 6.271);
+  assert.equal(pub.ibsPercent, 0.06);
+  // Ato nº 29/2026, arts. 6º/7º: redutor de 39,7% sobre CBS e IBS, milésimo.
+  // Preco 147.169,94; (6,271+0,06)% sobre 95% = 6,01445% => 156.021,40
   const r = rebalanceContract({ ano: 2027, mes: 3, contratantePublico: true, issPercent: 5,
     bdiOriginal: {}, bdiReequilibrado: {}, itens: [{ descricao: 'Obra', quantidade: 1, custoUnitarioBase: 147169.94 }] });
-  assert.equal(r.valorGlobalReequilibrado, 156077.61);
+  assert.equal(r.valorGlobalReequilibrado, 156021.4);
   const jan = tributoPorForaContratoPublico({ ano: 2027, mes: 1, contratantePublico: true, issPercent: 5 });
   assert.equal(jan.tPorFora, 0);
 });

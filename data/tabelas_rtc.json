@@ -1,8 +1,8 @@
 {
  "schemaVersion": "2.0.0",
- "fonte": "cClassTrib/CST: Informe Técnico 2025.002 v1.71 (30/10/2026), carga da base data/bases/cclasstrib-it-2025.002-v1.71.json; alíquotas de transição: LC 214/2025 + EC 132/2023",
+ "fonte": "cClassTrib/CST: Informe Técnico 2025.002 v1.71 (30/10/2026), carga da base data/bases/cclasstrib-it-2025.002-v1.71.json; alíquotas de transição: LC 214/2025 + EC 132/2023; alíquotas CBS/IBS de 2027: Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026 (PDF oficial CGIBS)",
  "modoSincronizacao": "base oficial versionada (ver NOTICE e data/bases/manifesto-bases.json)",
- "geradoEm": "2026-12-22",
+ "geradoEm": "2026-12-30",
  "aliquotasTransicao": {
   "2026": {
    "ano": 2026,
@@ -28,9 +28,11 @@
    "icmsIssRemanescentePercent": 100.0,
    "pisCofinsExtinto": true,
    "compensavel": false,
-   "baseLegal": "Resolucao do Senado 61/2026 (referencia CBS 10,5%; redutor compras publicas 39,7%) e LC 214/2025 art.347 (-0,1 p.p. = 10,4%); vigencia dos novos tributos de 01/03/2027 (ADIs 8.053/8.071)",
-   "descricao": "De 01/03/2027: CBS padrao 10,4% + IBS-teste 0,1% (0,05 UF + 0,05 municipal). Jan-fev/2027: regime de 2026.",
-   "estimativa": false
+   "baseLegal": "Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026, arts. 2º a 4º (CBS referência 10,5% da Resolução do Senado nº 61/2026 menos 0,1 p.p. = 10,4% sem lei específica; IBS 0,05% estadual + 0,05% municipal); efeitos p/ fatos geradores de 2027 (art. 8º). Calendário de cobrança não alterado pelo Ato: jan-fev/2027 no regime anterior e novos tributos de 01/03/2027 (ADIs 8.053/8.071, chave vigencia.adiamentoStf2027)",
+   "descricao": "CBS padrão 10,4% + IBS 0,1% (0,05% estadual + 0,05% municipal), Ato Conjunto RFB/CGIBS nº 29/2026. Regimes específicos, redutor da administração pública e arredondamento em aliquotas2027AtoConjunto29. Jan-fev/2027: regime de 2026 pela chave de adiamento (o Ato não altera o calendário).",
+   "estimativa": false,
+   "ibsEstadualPercent": 0.05,
+   "ibsMunicipalPercent": 0.05
   },
   "2028": {
    "ano": 2028,
@@ -2068,5 +2070,107 @@
   "adiamentoStf2027": true,
   "fonte": "STF ADIs 8.053/8.071, homologacao de acordo 21/12/2026, ad referendum sem referendo ate 22/12/2026",
   "regra": "jan-fev/2027 mantem regime de 31/12/2026; CBS/novas aliquotas IBS/Seletivo de 01/03/2027. Desligar adiamentoStf2027 se o Plenario derrubar."
+ },
+ "aliquotas2027AtoConjunto29": {
+  "ano": 2027,
+  "fonte": {
+   "ato": "Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026",
+   "urlPdfOficialCgibs": "https://cgibs.gov.br/upload/arquivos/202612/29230730-ato-conjunto-rfb-cgibs-29-29-12-dou.pdf",
+   "escopo": "Alíquotas de CBS e IBS do ano-calendário de 2027 para as operações especificadas (art. 1º)",
+   "vigencia": "Publicação no DOU e no site do CGIBS (art. 8º); efeitos para fatos geradores de 01/01/2027 a 31/12/2027",
+   "naoAltera": "O Ato não altera calendário de cobrança, Simples Nacional, base de cálculo, crédito ou enquadramento em si; nenhuma dessas regras foi modificada a partir dele."
+  },
+  "cbs": {
+   "referenciaPercent": 10.5,
+   "fundamentoReferencia": "Art. 2º do Ato; Resolução do Senado nº 61/2026",
+   "deducaoPp": 0.1,
+   "aplicavelSemLeiEspecificaPercent": 10.4,
+   "regraArt3": "CBS aplicável = alíquota da lei específica do art. 466 do Decreto nº 12.955/2026 menos 0,1 p.p.; sem lei específica, 10,5% - 0,1 p.p. = 10,4%.",
+   "regimesDiferenciados": "Redução ajustada proporcionalmente nos regimes diferenciados (equivale a aplicar a redução sobre os 10,4% sem lei específica).",
+   "regimesEspecificos": "Redução aplicada aos regimes específicos observadas as respectivas bases de cálculo, antes de qualquer outra redução, inclusive a do art. 6º.",
+   "combustiveis": "Regime específico dos arts. 259 a 268 do Decreto nº 12.955/2026: o caput do art. 3º não se aplica; o IBS recolhido na forma do art. 4º pode ser deduzido da CBS a recolher."
+  },
+  "ibs": {
+   "estadualPercent": 0.05,
+   "municipalPercent": 0.05,
+   "distrital": "Alíquota distrital = soma das parcelas estadual e municipal (art. 4º; nos regimes do art. 5º, soma das duas parcelas da divisão).",
+   "regimesDiferenciados": "Aplicadas as reduções dos regimes diferenciados (art. 4º).",
+   "regimesEspecificos": "Regimes específicos da Resolução CGIBS nº 6/2026 observadas as respectivas bases, exceto combustíveis (art. 4º).",
+   "combustiveis": "Combustíveis: IBS sobre o valor da operação de incidência monofásica (art. 4º).",
+   "referenciaRegimesEspecificos": "Alíquota de referência do IBS dos arts. 461, § 11, 462, § 14, e 463, § 13, da Resolução CGIBS nº 6/2026 (art. 4º)."
+  },
+  "regimesEspecificosAgregadosArt5": [
+   {
+    "chave": "servicos_financeiros",
+    "inciso": "I",
+    "descricao": "Serviços financeiros (art. 269 do Decreto nº 12.955/2026)",
+    "cbsPercent": 10.746,
+    "ibsEstadualPercent": 0.052,
+    "ibsMunicipalPercent": 0.052,
+    "totalPercent": 10.85
+   },
+   {
+    "chave": "servicos_financeiros_iss",
+    "inciso": "II",
+    "descricao": "Serviços financeiros do art. 269 do Decreto nº 12.955/2026 sujeitos ao ISS (art. 156, III, da CF)",
+    "cbsPercent": 8.766,
+    "ibsEstadualPercent": 0.042,
+    "ibsMunicipalPercent": 0.042,
+    "totalPercent": 8.85
+   },
+   {
+    "chave": "fgts",
+    "inciso": "III",
+    "descricao": "Operações do FGTS (art. 482 do Decreto nº 12.955/2026 / art. 481 da Resolução CGIBS nº 6/2026)",
+    "cbsPercent": 0.99,
+    "ibsEstadualPercent": 0.005,
+    "ibsMunicipalPercent": 0.005,
+    "totalPercent": 1.0
+   },
+   {
+    "chave": "incorporacao_ret_461_i",
+    "inciso": "IV",
+    "descricao": "Incorporação imobiliária no RET, optantes do art. 461, I",
+    "cbsPercent": 2.06,
+    "ibsEstadualPercent": 0.01,
+    "ibsMunicipalPercent": 0.01,
+    "totalPercent": 2.08
+   },
+   {
+    "chave": "incorporacao_ret_461_ii",
+    "inciso": "V",
+    "descricao": "Incorporação imobiliária no RET, art. 461, II",
+    "cbsPercent": 0.524,
+    "ibsEstadualPercent": 0.003,
+    "ibsMunicipalPercent": 0.003,
+    "totalPercent": 0.53
+   },
+   {
+    "chave": "alienacao_parcelamento_solo_462",
+    "inciso": "VI",
+    "descricao": "Alienação de parcelamento de solo, optantes do art. 462",
+    "cbsPercent": 3.616,
+    "ibsEstadualPercent": 0.017,
+    "ibsMunicipalPercent": 0.017,
+    "totalPercent": 3.65
+   },
+   {
+    "chave": "locacao_imovel_463",
+    "inciso": "VII",
+    "descricao": "Locação, cessão onerosa ou arrendamento de imóvel, optantes do art. 463",
+    "cbsPercent": 3.616,
+    "ibsEstadualPercent": 0.017,
+    "ibsMunicipalPercent": 0.017,
+    "totalPercent": 3.65
+   }
+  ],
+  "redutorAdmPublicaArt6": {
+   "percent": 39.7,
+   "escopo": "Redutor uniforme de 39,7% sobre CBS, IBS estadual e IBS municipal nas operações contratadas pela administração pública direta, autarquias e fundações, inclusive importações, com fatos geradores em 2027.",
+   "excecoes": "Exceções dos arts. 442, § 1º, do Decreto nº 12.955/2026 e da Resolução CGIBS nº 6/2026 (enquadramento declarado por quem chama; nunca presumido).",
+   "cumulativo": true,
+   "cumulatividade": "Cumulativo com regimes diferenciados e específicos, aplicado depois deles."
+  },
+  "arredondamentoArt7": "Alíquotas arredondadas ao milésimo de ponto percentual mais próximo, para o superior na equidistância, inclusive nos cálculos intermediários."
  }
 }

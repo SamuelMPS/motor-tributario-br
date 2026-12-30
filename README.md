@@ -93,8 +93,16 @@ Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
 ## Fundamento e fontes (com versão)
 
 - LC 214/2025 compilada (com a LC 227/2026), EC 132/2023, LC 123/2006,
-  LC 116/2003, Resolução do Senado nº 61/2026 (CBS de referência de 2027
-  e redutor de compras públicas de 39,7%).
+  LC 116/2003, Resolução do Senado nº 61/2026 (CBS de referência de 2027)
+  e Ato Conjunto RFB/CGIBS nº 29, de 29/12/2026 (alíquotas CBS/IBS de
+  2027: CBS 10,4% sem lei específica, IBS 0,05% + 0,05%, divisões dos
+  regimes específicos do art. 5º, redutor de 39,7% da administração
+  pública sobre CBS e IBS no art. 6º e arredondamento ao milésimo no
+  art. 7º; dado em `data/tabelas_rtc.json`,
+  `aliquotas2027AtoConjunto29`, com o PDF oficial do CGIBS citado). O Ato
+  não altera calendário de cobrança, Simples, base, crédito ou
+  enquadramento. Uso: `calcularAliquotas2027(...)`, ou na transição com
+  `regimeEspecifico2027` / `operacaoAdmPublica2027` declarados.
 - Vigência: janeiro e fevereiro de 2027 no regime anterior; tributos
   novos de 01/03/2027 (ADIs 8.053/8.071, homologação de 21/12/2026, *ad
   referendum* até 22/12/2026). Chave desligável em
