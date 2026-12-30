@@ -173,6 +173,17 @@ export function arredondarMilesimoPp(valorPercent) {
   return Math.round(milesimos) / 1000;
 }
 
+// Limites declarados (Atos Conjuntos RFB/CGIBS nº 14, 19 e 23/2026): este
+// motor não compõe base de importação de bens, não apura margem presumida
+// de serviço financeiro importado nem base de seguros. Só devolve alíquota
+// (agregada do Ato nº 29/2026) e redutor; a base é a informada por quem chama.
+export const NOTA_LIMITE_BASE_IMPORTACAO_ATO19 =
+  'Base de CBS/IBS na importação de bens materiais não é composta aqui: também integram a base, quando incidentes até a liberação, as taxas de avaliação da conformidade e de serviços metrológicos (Lei nº 9.933/1999, arts. 3º-A e 11), a TFPC do Exército (Lei nº 10.834/2003), a TCIF e a TS (Lei nº 13.451/2017) e as taxas de fiscalização, classificação e inspeção de produtos vegetais e outros de interesse agropecuário (Decreto-Lei nº 1.899/1981, art. 1º), com rateio sem individualização por item e informação em DUIMP/DIR (Ato Conjunto RFB/CGIBS nº 19/2026). Informe a base já composta.';
+export const NOTA_LIMITE_MARGEM_FINANCEIRA_IMPORTADA_ATO14 =
+  'Margem presumida na importação de serviços financeiros por margem não é apurada aqui (Ato Conjunto RFB/CGIBS nº 14/2026, efeitos desde 01/01/2027): sobre a receita do fornecedor no exterior, crédito/títulos 15%, arrendamento mercantil financeiro 65%, securitização/faturização 40%, seguros privados 42%, previdência/seguro de vida com sobrevivência 21% e capitalização 37%. A alíquota agregada acima incide sobre a base própria do regime, informada por quem chama.';
+export const NOTA_LIMITE_SEGUROS_ATO23 =
+  'Base de seguros de ramos elementares e de pessoas sem cobertura por sobrevivência não é apurada aqui: as receitas financeiras de ativos garantidores de provisões técnicas entram na base na proporção dos períodos como garantidor sobre o total de períodos de detenção, desde 01/01/2027, informadas em evento específico da DeRE (Ato Conjunto RFB/CGIBS nº 23/2026). Informe a base já apurada.';
+
 /**
  * Alíquotas CBS/IBS de 2027 pelo Ato Conjunto RFB/CGIBS nº 29/2026.
  * Enquadramento é sempre declarado por quem chama (regime, redução de
@@ -221,6 +232,10 @@ export function calcularAliquotas2027(input = {}, rtcTables = null) {
     if (!divisao) throw new Error(`Regime de 2027 desconhecido: ${regime}. Use 'geral', 'combustiveis' ou uma chave do art. 5º do Ato nº 29/2026.`);
     cbs = divisao.cbsPercent; ibsEst = divisao.ibsEstadualPercent; ibsMun = divisao.ibsMunicipalPercent;
     observacoes.push(`Regime específico do art. 5º, ${divisao.inciso}, do Ato nº 29/2026 (${divisao.descricao}): divisão agregada CBS ${cbs}% + IBS estadual ${ibsEst}% + IBS municipal ${ibsMun}% = ${divisao.totalPercent}%, observada a base própria do regime.`);
+    if (regime === 'servicos_financeiros' || regime === 'servicos_financeiros_iss') {
+      observacoes.push(NOTA_LIMITE_MARGEM_FINANCEIRA_IMPORTADA_ATO14);
+      observacoes.push(NOTA_LIMITE_SEGUROS_ATO23);
+    }
     if (reducao > 0 && input.aplicarReducaoSobreRegimeEspecifico === true) {
       cbs = arredondarMilesimoPp(cbs * fatorDiferenciado);
       ibsEst = arredondarMilesimoPp(ibsEst * fatorDiferenciado);
@@ -241,6 +256,7 @@ export function calcularAliquotas2027(input = {}, rtcTables = null) {
       ibsEst = arredondarMilesimoPp(ibsEst * fator);
       ibsMun = arredondarMilesimoPp(ibsMun * fator);
       observacoes.push('Redutor uniforme de 39,7% do art. 6º do Ato nº 29/2026 aplicado sobre CBS, IBS estadual e IBS municipal (operação contratada pela administração pública direta, autarquia ou fundação, inclusive importação), cumulativo com diferenciado/específico e depois deles. Exceções dos arts. 442, § 1º, não presumidas: declare excecaoRedutorAdmPublica se for o caso.');
+      observacoes.push(NOTA_LIMITE_BASE_IMPORTACAO_ATO19);
     }
   }
   return { regime, aplicavel: true, cbsPercent: cbs, ibsEstadualPercent: ibsEst,
