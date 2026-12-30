@@ -31,6 +31,9 @@ Principais funções: `calculateCurrentTax`, `calculateTransition`,
 (guia única × híbrido), `calculateMei`, `avaliarNanoempreendedor`,
 `calculateRealEstateReform`, `rebalanceContract`, `calculateBdi`,
 `calculateCompanyProfile`, `calculateDifal`, `calcularIrpfInssPf`.
+Crédito presumido 2027 declarado: `calcularCreditoPresumido2027`
+(Portarias Conjuntas MF/CGIBS nº 16 e 17/2026 — TAC/MEI e produtor
+rural por grupo; sem enquadramento declarado, não calcula).
 Bases: `catalogs.bases.consultarNcm`, `resolverMercadoria`,
 `avaliarPessoaFisica`, `erroNota`. Serviço (base injetável, ver abaixo):
 `catalogs.resolverServico`, `reclassificarServico`.
