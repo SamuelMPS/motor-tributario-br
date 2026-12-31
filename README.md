@@ -7,7 +7,7 @@ física, imóveis, contratos públicos com BDI e DIFAL. Valores em centavos
 inteiros. Cada resultado traz a memória de cálculo e as observações
 legais do que foi aplicado, do que foi presumido e do que ficou fora.
 
-O problema que ela resolve: a partir de 01/03/2027 a CBS e as novas
+Fiz esta biblioteca porque, a partir de 01/03/2027, a CBS e as novas
 alíquotas do IBS passam a valer (janeiro e fevereiro de 2027 mantêm o
 regime de 2026), e quem precifica, emite nota ou reequilibra contrato
 precisa refazer a conta sem chutar enquadramento. Aqui, redução só entra
@@ -384,7 +384,7 @@ distribuída (tabela RTC × IT v1.71).
 
 ## Estado do projeto
 
-Entregue como está. Manutenção **por hobby, sem suporte** e sem prazo de
+Postei como está. Mexo nisso por hobby, sem suporte e sem prazo de
 resposta: issue pode ficar sem retorno, e correção de base depende de
 conferência na fonte primária. Fork é bem-vindo. Quem precisar de
 garantia ou de enquadramento fechado, contrate um profissional.
