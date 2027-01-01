@@ -57,6 +57,22 @@ export const TABELA_RETENCAO_IN_2356_V2027 = Object.freeze({
       aliquotaUnificada: 0.022,
       codigoDarf: '6147',
     },
+    subnacional_sem_convenio: {
+      descricao: 'Serviços/bens a órgão da administração direta, autarquia ou fundação de estado, DF ou município, sem convênio de CSLL: IR obrigatório, sem CSLL',
+      esfera: 'SUBNACIONAL',
+      irAliquota: 0.048,
+      irCodigo: '6256',
+      csllAliquota: 0,
+      csllCodigo: null,
+    },
+    subnacional_com_convenio: {
+      descricao: 'Serviços/bens a órgão da administração direta, autarquia ou fundação de estado, DF ou município, com convênio ativo: IR obrigatório + CSLL de 1%',
+      esfera: 'SUBNACIONAL',
+      irAliquota: 0.048,
+      irCodigo: '6256',
+      csllAliquota: 0.01,
+      csllCodigo: '4397',
+    },
   }),
 });
 
@@ -100,6 +116,9 @@ export function calcularRetencaoFonte({
     };
   }
 
+  if (![null, 'COM_PIS_COFINS', 'SEM_PIS_COFINS'].includes(cenarioJanFev2027)) {
+    throw new Error('cenarioJanFev2027 deve ser COM_PIS_COFINS, SEM_PIS_COFINS ou null (não declarado)');
+  }
   const regra = TABELA_RETENCAO_IN_2356_V2027.hipoteses[hipotese];
   if (!regra) {
     throw new Error(`Hipótese de retenção desconhecida: ${hipotese}`);
@@ -153,7 +172,7 @@ export function calcularRetencaoFonte({
     liquidoReceber: round2(valorBruto - totalRetido),
     codigosDarf,
     cenarioJanFev2027,
-    nota: 'Retenção é antecipação compensável (art. 131); NUNCA somar à carga tributária.',
+    nota: 'Retenção é antecipação compensável (art. 131); NUNCA somar à carga tributária. Jan/fev/2027 tem dois cenários declarados, sem escolha silenciosa: COM_PIS_COFINS mantém a retenção de PIS/Cofins de 3,65% (pacote de 4,65% com a CSLL) enquanto CBS/IBS não cobram; SEM_PIS_COFINS aplica a IN RFB nº 2.356/2026 literal desde 01/01/2027, só IR e CSLL. Cenário não declarado não presume nenhum dos dois.',
     fonte: TABELA_RETENCAO_IN_2356_V2027.fonte,
   };
 }

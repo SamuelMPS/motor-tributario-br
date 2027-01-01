@@ -68,3 +68,21 @@ test('IN 2.356/2026 caso-ouro 7: jan/fev 2027 caso 1 com PIS/Cofins mantido (+73
   assert.equal(com.totalRetido, 1230);
   assert.equal(sem.totalRetido, 500);
 });
+
+// Conta à mão (IN RFB nº 2.356/2026, nota de R$ 20.000,00): órgão
+// municipal sem convênio retém só IR de 4,8% = R$ 960,00, líquido
+// R$ 19.040,00. Com convênio ativo, soma CSLL de 1% = R$ 200,00,
+// total R$ 1.160,00, líquido R$ 18.840,00.
+test('IN 2.356/2026: subnacional sem e com convênio (R$ 20.000)', () => {
+  const sem = calcularRetencaoFonte({ valorBruto: 20000, hipotese: 'subnacional_sem_convenio' });
+  assert.equal(sem.retencaoIr, 960);
+  assert.equal(sem.retencaoCsll, 0);
+  assert.equal(sem.liquidoReceber, 19040);
+  const com = calcularRetencaoFonte({ valorBruto: 20000, hipotese: 'subnacional_com_convenio' });
+  assert.equal(com.retencaoIr, 960);
+  assert.equal(com.retencaoCsll, 200);
+  assert.equal(com.totalRetido, 1160);
+  assert.equal(com.liquidoReceber, 18840);
+  assert.match(sem.nota, /COM_PIS_COFINS.*SEM_PIS_COFINS/s);
+  assert.throws(() => calcularRetencaoFonte({ valorBruto: 20000, hipotese: 'subnacional_sem_convenio', cenarioJanFev2027: 'OUTRO' }));
+});
