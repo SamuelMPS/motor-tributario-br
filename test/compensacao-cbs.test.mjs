@@ -39,3 +39,18 @@ test('Cosit 23/2026: crédito de CBS não paga outro tributo sem exceção expre
   assert.equal(com.usadoEmOutroTributoCentavos, 44000);
   assert.equal(com.saldoCreditoCbsCentavos, 0);
 });
+
+// Conta à mão (IN RFB nº 2.355/2026): débito de CBS de R$ 1.560,00 e
+// saldo PUC declarado de R$ 1.000,00. Sem deferimento, extingue R$ 0
+// e restam R$ 1.560,00. Com deferimento, extingue R$ 1.000,00 e
+// restam R$ 560,00. Saldo omitido é zero, nunca presumido.
+test('PUC IN 2.355/2026: só extingue após deferimento, saldo padrão zero', async () => {
+  const { aplicarPuc } = await import('../src/compensacao-cbs.mjs');
+  const sem = aplicarPuc({ debitoCbsCentavos: 156000, saldoPucCentavos: 100000 });
+  assert.equal(sem.extintoPorPucCentavos, 0);
+  assert.equal(sem.saldoDebitoCbsCentavos, 156000);
+  const com = aplicarPuc({ debitoCbsCentavos: 156000, saldoPucCentavos: 100000, pucDeferido: true });
+  assert.equal(com.extintoPorPucCentavos, 100000);
+  assert.equal(com.saldoDebitoCbsCentavos, 56000);
+  assert.equal(aplicarPuc({ debitoCbsCentavos: 156000, pucDeferido: true }).extintoPorPucCentavos, 0);
+});

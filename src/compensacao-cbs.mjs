@@ -91,3 +91,47 @@ export function usarCreditoCbs({
     fonte: FONTE_PARECER_COSIT_23_2026,
   };
 }
+
+/**
+ * Pedido de Utilização de Créditos (PUC) — IN RFB nº 2.355/2026
+ * (04/12/2026, DOU edição extra de 11/12/2026), que altera a
+ * IN RFB nº 2.055/2021 e regulamenta o art. 378 da LC 214/2025.
+ * Exceção expressa ao sistema fechado do Parecer Cosit nº 23/2026:
+ * saldos credores da não cumulatividade de PIS/Pasep e Cofins
+ * remanescentes em 31/12/2026, escriturados na EFD-Contribuições,
+ * compensam débitos próprios de CBS via PUC no PER/DCOMP, apresentado
+ * pela matriz após a EFD-Contribuições de dezembro/2026. A simples
+ * apresentação não extingue débito nem suspende exigibilidade; após o
+ * deferimento, o uso é automático na apuração assistida da CBS.
+ * Saldo é premissa editável de quem chama, padrão zero: nada presumido.
+ */
+export const FONTE_IN_RFB_2355_2026_PUC = {
+  instrucaoNormativa: 'IN RFB nº 2.355, de 04/12/2026',
+  publicacao: 'DOU edição extra de 11/12/2026',
+  url: 'https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-regulamenta-a-utilizacao-de-saldos-credores-da-nao-cumulatividade-de-pis-pasep-e-de-cofins-para-compensacao-com-a-cbs',
+};
+
+export function aplicarPuc({
+  debitoCbsCentavos,
+  saldoPucCentavos = 0,
+  pucDeferido = false,
+} = {}) {
+  const debito = centavos('debitoCbsCentavos', debitoCbsCentavos);
+  const saldo = centavos('saldoPucCentavos', saldoPucCentavos);
+  const usado = pucDeferido === true ? Math.min(debito, saldo) : 0;
+  return {
+    excecaoNomeada: 'PUC_IN_RFB_2355_2026',
+    pucDeferido: pucDeferido === true,
+    saldoPucDeclaradoCentavos: saldo,
+    extintoPorPucCentavos: usado,
+    saldoDebitoCbsCentavos: debito - usado,
+    saldoPucRestanteCentavos: saldo - usado,
+    observacoes: [
+      pucDeferido === true
+        ? 'PUC deferido declarado por quem chama: saldo escritural de PIS/Pasep e Cofins usado na apuração assistida da CBS (IN RFB nº 2.355/2026).'
+        : 'PUC não deferido (padrão): a simples apresentação do pedido não extingue débito de CBS nem suspende sua exigibilidade; saldo declarado não é usado até o deferimento.',
+      'Saldo do PUC é premissa editável, padrão zero: nenhum saldo é presumido por esta ferramenta.',
+    ],
+    fonte: FONTE_IN_RFB_2355_2026_PUC,
+  };
+}
