@@ -56,7 +56,7 @@ export function isJanFev2027(ano, mes, input = {}, rtcTables = null) {
   return chave !== false && Number(ano) === 2027 && [1, 2].includes(mesValido(mes));
 }
 export const AVISO_JAN_FEV_2027 =
-  'Janeiro e fevereiro de 2027: mantido o regime vigente em 31/12/2026 (PIS/COFINS, IPI, ICMS e ISS); CBS, novas alíquotas do IBS e Imposto Seletivo só a partir de 01/03/2027, pela homologação de acordo nas ADIs 8.053/8.071 (21/12/2026), ainda sem referendo do Plenário do STF. Se o Plenário decidir diferente, este resultado muda.';
+  'Janeiro e fevereiro de 2027: mantido o regime vigente em 31/12/2026 (PIS/Cofins, IPI, IOF-Seguros, ICMS e ISS); incidência e cobrança de CBS, novas alíquotas do IBS e Imposto Seletivo só a partir de 01/03/2027, pela homologação de acordo nas ADIs 8.053/8.071 (21/12/2026), ainda sem referendo do Plenário do STF, conforme comunicado conjunto CGIBS/Receita Federal atualizado em 31/12/2026. Até 28/02/2027 o destaque de CBS/IBS nos documentos fiscais é em teste, já com as alíquotas reais de 2027, sem incidência nem recolhimento, e o cronograma de obrigatoriedade dos documentos (01/01, 15/02 e 01/03/2027) está mantido. Se o Plenário decidir diferente, este resultado muda.';
 
 // Limite documental (Atos Conjuntos RFB/CGIBS nº 12, 15 e 27/2026 e Atos
 // Técnicos Conjuntos nº 15, 16 e 17/2026): cálculo de carga não é emissão,
