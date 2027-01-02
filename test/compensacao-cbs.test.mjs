@@ -53,4 +53,5 @@ test('PUC IN 2.355/2026: só extingue após deferimento, saldo padrão zero', as
   assert.equal(com.extintoPorPucCentavos, 100000);
   assert.equal(com.saldoDebitoCbsCentavos, 56000);
   assert.equal(aplicarPuc({ debitoCbsCentavos: 156000, pucDeferido: true }).extintoPorPucCentavos, 0);
+  assert.match(sem.observacoes.join(' '), /31\/12\/2026.*dezembro\/2026.*não tinha ato publicado até 01\/01\/2027/s);
 });

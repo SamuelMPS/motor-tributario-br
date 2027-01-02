@@ -131,6 +131,7 @@ export function aplicarPuc({
         ? 'PUC deferido declarado por quem chama: saldo escritural de PIS/Pasep e Cofins usado na apuração assistida da CBS (IN RFB nº 2.355/2026).'
         : 'PUC não deferido (padrão): a simples apresentação do pedido não extingue débito de CBS nem suspende sua exigibilidade; saldo declarado não é usado até o deferimento.',
       'Saldo do PUC é premissa editável, padrão zero: nenhum saldo é presumido por esta ferramenta.',
+      'Limite declarado: a IN 2.355/2026 está ancorada no saldo remanescente em 31/12/2026 e na EFD-Contribuições de dezembro/2026; o ajuste para créditos de janeiro e fevereiro de 2027, anunciado no comunicado conjunto CGIBS/RFB de 23/12/2026, não tinha ato publicado até 01/01/2027 e não é presumido aqui.',
     ],
     fonte: FONTE_IN_RFB_2355_2026_PUC,
   };

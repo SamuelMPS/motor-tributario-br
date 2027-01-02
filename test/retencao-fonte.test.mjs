@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularRetencaoFonte } from '../src/retencao-fonte.mjs';
+import { calcularRetencaoFonte, TABELA_RETENCAO_IN_2356_V2027 } from '../src/retencao-fonte.mjs';
 
 test('IN 2.356/2026 caso-ouro 1: profissional privadas (R$ 20.000)', () => {
   const r = calcularRetencaoFonte({ valorBruto: 20000, hipotese: 'privada_profissional' });
@@ -84,5 +84,9 @@ test('IN 2.356/2026: subnacional sem e com convênio (R$ 20.000)', () => {
   assert.equal(com.totalRetido, 1160);
   assert.equal(com.liquidoReceber, 18840);
   assert.match(sem.nota, /COM_PIS_COFINS.*SEM_PIS_COFINS/s);
+  // IN RFB 2.359/2026: vigência da IN 2.356 só em 01/03/2027;
+  // jan-fev/2027 pelo regime anterior, 4,65% entre pessoas jurídicas.
+  assert.equal(TABELA_RETENCAO_IN_2356_V2027.vigenciaInicio, '2027-03-01');
+  assert.match(sem.nota, /01\/03\/2027 \(IN RFB nº 2\.359\/2026.*1\.234\/2012.*459\/2004/s);
   assert.throws(() => calcularRetencaoFonte({ valorBruto: 20000, hipotese: 'subnacional_sem_convenio', cenarioJanFev2027: 'OUTRO' }));
 });

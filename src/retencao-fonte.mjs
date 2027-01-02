@@ -1,15 +1,19 @@
 /**
- * Retenção na fonte — IN RFB 2.356/2026 (DOU 16/12/2026, ed. extra 236-C)
- * Vigência: 01/01/2027.
+ * Retenção na fonte — IN RFB 2.356/2026 (DOU 16/12/2026, ed. extra 236-C),
+ * com vigência deslocada para 01/03/2027 pela IN RFB 2.359/2026
+ * (30/12/2026, que alterou o art. 147). Em janeiro e fevereiro de
+ * 2027 seguem as regras anteriores (IN RFB 1.234/2012 e IN SRF
+ * 459/2004), inclusive a retenção de PIS/Cofins/CSLL de 4,65%
+ * entre pessoas jurídicas nas hipóteses da Lei 10.833/2003.
  *
  * IMPORTANTE (art. 131): retenção na fonte é antecipação compensável,
  * NUNCA somar à carga tributária do prestador/fornecedor.
  */
 
 export const TABELA_RETENCAO_IN_2356_V2027 = Object.freeze({
-  versao: '2026.12.26-v1',
-  vigenciaInicio: '2027-01-01',
-  fonte: 'IN RFB 2.356/2026 — DOU 16/12/2026, edição extra 236-C (conferência final no texto oficial certificado pendente antes de uso em produção)',
+  versao: '2027.01.01-v2',
+  vigenciaInicio: '2027-03-01',
+  fonte: 'IN RFB 2.356/2026 (DOU 16/12/2026, edição extra 236-C), vigência em 01/03/2027 pela IN RFB 2.359/2026 (30/12/2026, art. 147); jan-fev/2027 pelo regime anterior (IN RFB 1.234/2012 e IN SRF 459/2004)',
   dispensaValorMaximo: 10,
   aliquotaPisCofinsJanFev: 0.0365,
   hipoteses: Object.freeze({
@@ -172,7 +176,7 @@ export function calcularRetencaoFonte({
     liquidoReceber: round2(valorBruto - totalRetido),
     codigosDarf,
     cenarioJanFev2027,
-    nota: 'Retenção é antecipação compensável (art. 131); NUNCA somar à carga tributária. Jan/fev/2027 tem dois cenários declarados, sem escolha silenciosa: COM_PIS_COFINS mantém a retenção de PIS/Cofins de 3,65% (pacote de 4,65% com a CSLL) enquanto CBS/IBS não cobram; SEM_PIS_COFINS aplica a IN RFB nº 2.356/2026 literal desde 01/01/2027, só IR e CSLL. Cenário não declarado não presume nenhum dos dois.',
+    nota: 'Retenção é antecipação compensável (art. 131); NUNCA somar à carga tributária. Vigência da IN RFB nº 2.356/2026 em 01/03/2027 (IN RFB nº 2.359/2026, art. 147): em janeiro e fevereiro de 2027 vale o regime anterior (IN RFB nº 1.234/2012 e IN SRF nº 459/2004), com retenção de PIS/Cofins de 3,65% (pacote de 4,65% com a CSLL) entre pessoas jurídicas — é o cenário COM_PIS_COFINS, vigente em jan-fev, não mera opção. SEM_PIS_COFINS (só IR e CSLL) é o regime da IN 2.356 a partir de março/2027. Sem cenário declarado, esta função não presume a competência do pagamento.',
     fonte: TABELA_RETENCAO_IN_2356_V2027.fonte,
   };
 }
